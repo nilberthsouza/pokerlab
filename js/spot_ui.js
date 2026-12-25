@@ -1,0 +1,102 @@
+/* Aba Decisões: pagar ou foldar contra o range de aposta de um perfil de vilão */
+(function () {
+  const { el, C, makeGrid, cardsEl, store, pct, pick, rnd } = UI;
+  const PROF = {
+    station: { name: 'Calling station (paga tudo)', top: 45, value: 0.25, bl: ['fixed', 0.1], tip: 'Calling stations apostam quase só valor. Quando ele aposta grande e você tem um par fraco/blefe-catcher, <b>foldar</b> é quase sempre certo. Em compensação, pague menos blefes dele (ele não blefa) e aposte seu valor fino.' },
+    nit: { name: 'Nit (só joga mãos fortes)', top: 12, value: 0.45, bl: ['none', 0], tip: 'O nit aposta o topo do range e quase nunca blefa. Contra aposta dele, só pague com mãos que batem o topo do range — pares médios foldam.' },
+    maniac: { name: 'Maníaco (aposta tudo)', top: 60, value: 0.4, bl: ['fixed', 1.0], tip: 'O maníaco aposta valor e muito blefe. Pague mais largo (muitos pares médios e blefe-catchers), deixe ele se enforcar e não blefe contra ele.' },
+    reg: { name: 'Regular (equilibrado)', top: 25, value: 0.35, bl: ['gto', 0], tip: 'Contra um range equilibrado, a decisão é pot odds pura: pague com equity > aposta/(pote+2·aposta). A frequência de blefes dele é a GTO.' },
+    passive: { name: 'Passivo medroso (só aposta monstro)', top: 30, value: 0.2, bl: ['none', 0], tip: 'Quando o passivo finalmente aposta (ou aumenta), ele tem. Respeite — só pague com mãos muito fortes.' },
+  };
+  const SIZES = [[0.33, '33% do pote'], [0.5, '50% do pote'], [0.75, '75% do pote'], [1, 'pote'], [1.5, '150% do pote']];
+
+  function strengthMC(c, board, n) {
+    const dead = new Set([...board, c.a, c.b]); let s = 0;
+    const need = 5 - board.length, used = new Uint8Array(52);
+    for (let i = 0; i < n; i++) {
+      used.fill(0); used[c.a] = used[c.b] = 1; board.forEach((x) => (used[x] = 1));
+      const pickc = () => { let x; do { x = (Math.random() * 52) | 0; } while (used[x]); used[x] = 1; return x; };
+      const o1 = pickc(), o2 = pickc(), bd = board.slice(); for (let k = 0; k < need; k++) bd.push(pickc());
+      const a = PK.evaluate([c.a, c.b, ...bd]), b = PK.evaluate([o1, o2, ...bd]); s += a > b ? 1 : a === b ? 0.5 : 0;
+    }
+    return s / n;
+  }
+  function bettingRange(prof, board, f) {
+    const combos = PK.rangeCombos(RG.topPct(prof.top), board);
+    const river = board.length === 5;
+    const sc = combos.map((c) => ({ c, s: river ? PK.evaluate([c.a, c.b, ...board]) + Math.random() * 0.01 : strengthMC(c, board, 40) }));
+    sc.sort((x, y) => y.s - x.s);
+    const nV = Math.max(1, Math.round(sc.length * prof.value)), val = sc.slice(0, nV);
+    let nB = prof.bl[0] === 'none' ? 0 : prof.bl[0] === 'fixed' ? Math.round(nV * prof.bl[1]) : Math.round(nV * f / (1 + f));
+    const cand = river ? sc.slice(Math.floor(sc.length * 0.6)) : sc.slice(nV, nV + Math.max(nB, Math.round(sc.length * 0.35)));
+    PK.shuffle(cand);
+    const bl = cand.slice(0, nB);
+    return { all: [...val.map((x) => ({ ...x.c, w: 1, tag: 'V' })), ...bl.map((x) => ({ ...x.c, w: 1, tag: 'B' }))], nV: val.length, nB: bl.length, range: combos.length };
+  }
+  function genSpot(opt) {
+    const street = pick(opt.streets), len = street === 'flop' ? 3 : street === 'turn' ? 4 : 5;
+    const deck = PK.shuffle(PK.deckWithout([])), board = deck.slice(0, len);
+    const pk = opt.prof === 'random' ? pick(Object.keys(PROF)) : opt.prof, prof = PROF[pk];
+    const [f] = pick(SIZES), P = pick([8, 12, 16, 20, 30, 40, 60]), B = Math.round(P * f * 10) / 10, req = B / (P + 2 * B);
+    const br = bettingRange(prof, board, f);
+    let best = null;
+    for (let t = 0; t < 14; t++) {
+      const rest = PK.shuffle(PK.deckWithout(board)), h = [rest[0], rest[1]];
+      const vc = br.all.filter((c) => c.a !== h[0] && c.a !== h[1] && c.b !== h[0] && c.b !== h[1]);
+      if (vc.length < 6) continue;
+      const e = board.length === 5 ? PK.equityRiverExact(h, vc, board) : PK.equity([{ a: h[0], b: h[1], w: 1 }], vc, board, 4000);
+      if (!e) continue;
+      const d = Math.abs(e.eq - req), cand = { h, eq: e.eq, vc, d };
+      if (!best || (opt.hard ? d < best.d : false)) best = cand;
+      if (!opt.hard) break;
+    }
+    if (!best) return genSpot(opt);
+    const full = board.length === 5 ? PK.equityRiverExact(best.h, PK.rangeCombos(RG.topPct(prof.top), [...board, ...best.h]), board) : PK.equity([{ a: best.h[0], b: best.h[1], w: 1 }], PK.rangeCombos(RG.topPct(prof.top), [...board, ...best.h]), board, 4000);
+    return { street, board, hero: best.h, pk, prof, P, B, f, req, eq: best.eq, eqFull: full && full.eq, br, vc: best.vc };
+  }
+
+  function mount(root) {
+    const opt = store.get('spot_opt', { streets: ['flop', 'turn', 'river'], prof: 'random', hard: true });
+    let sp = null, answered = false;
+    const stats = store.get('spot_stats', { t: 0, c: 0 });
+    const qEl = el('div'), fb = el('div'), grid = makeGrid(), gw = el('div'), stat = el('div', { class: 'small mute' });
+    const profSel = el('select', { onchange: () => { opt.prof = profSel.value; store.set('spot_opt', opt); next(); } }, el('option', { value: 'random' }, 'Vilão aleatório'), Object.entries(PROF).map(([k, v]) => el('option', { value: k, selected: opt.prof === k }, v.name)));
+    const stBox = ['flop', 'turn', 'river'].map((s) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: opt.streets.includes(s), onchange: (e) => { opt.streets = ['flop', 'turn', 'river'].filter((x) => (x === s ? e.target.checked : opt.streets.includes(x))); if (!opt.streets.length) { opt.streets = [s]; e.target.checked = true; } store.set('spot_opt', opt); } }), s));
+    const hardBox = el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: opt.hard, onchange: (e) => { opt.hard = e.target.checked; store.set('spot_opt', opt); } }), 'Decisões difíceis (perto do limite)');
+    const showStat = () => (stat.textContent = stats.t ? `Acertos: ${stats.c}/${stats.t} (${Math.round(100 * stats.c / stats.t)}%)` : '');
+    function next() {
+      answered = false; fb.replaceChildren(); gw.replaceChildren();
+      qEl.replaceChildren(el('div', { class: 'panel mute' }, 'Calculando range do vilão…'));
+      setTimeout(() => {
+        sp = genSpot(opt);
+        qEl.replaceChildren(el('div', { class: 'panel' }, el('div', { class: 'inl' }, el('span', { class: 'tag g' }, sp.street.toUpperCase()), el('span', { class: 'tag' }, sp.prof.name)),
+          el('p', { class: 'mute small', style: { margin: '8px 0 4px' } }, 'Board'), cardsEl(sp.board), el('p', { class: 'mute small', style: { margin: '10px 0 4px' } }, 'Sua mão'), cardsEl(sp.hero),
+          el('p', { style: { fontSize: '16px', margin: '12px 0' }, html: `Pote: <b>${sp.P}bb</b>. O vilão aposta <b>${sp.B}bb</b>. Você paga <b>${sp.B}bb</b> para ganhar <b>${(sp.P + sp.B).toFixed(1)}bb</b>.` }),
+          el('div', { class: 'inl' }, el('button', { class: 'btn fold', onclick: () => ans('fold') }, 'Fold'), el('button', { class: 'btn call', onclick: () => ans('call') }, 'Call'))));
+      }, 20);
+    }
+    function ans(a) {
+      if (answered) return; answered = true; const s = sp, margin = Math.abs(s.eq - s.req) < 0.03;
+      const should = s.eq > s.req ? 'call' : 'fold', ok = a === should || margin;
+      stats.t++; if (ok) stats.c++; store.set('spot_stats', stats); showStat();
+      const evc = s.eq * (s.P + s.B) - (1 - s.eq) * s.B;
+      fb.replaceChildren(el('div', { class: 'fb ' + (ok ? 'ok' : 'bad') },
+        el('b', {}, ok ? (a === should ? '✔ Correto' : '✔ Na margem (as duas ações são ok)') : `✘ O correto era ${should === 'call' ? 'Call' : 'Fold'}`),
+        el('table', { class: 't', style: { marginTop: '8px' } },
+          el('tr', {}, el('th', {}, 'Sua equity vs. range que aposta'), el('td', {}, el('b', {}, pct(s.eq)))),
+          el('tr', {}, el('th', {}, 'Equity necessária'), el('td', {}, pct(s.req))),
+          el('tr', {}, el('th', {}, 'EV do call'), el('td', { style: { color: evc >= 0 ? 'var(--accent)' : '#ff7378' } }, (evc >= 0 ? '+' : '') + evc.toFixed(1) + 'bb')),
+          el('tr', {}, el('th', {}, 'Equity vs. range inteira dele'), el('td', {}, s.eqFull != null ? pct(s.eqFull) + ' (ele não aposta tudo!)' : '–')),
+          el('tr', {}, el('th', {}, 'Range de aposta'), el('td', {}, `${s.br.nV} combos de valor + ${s.br.nB} blefes`))),
+        el('div', { class: 'small', style: { marginTop: '8px' }, html: s.prof.tip }),
+        el('div', { style: { marginTop: '10px' } }, el('button', { class: 'btn primary', onclick: next }, 'Próximo spot'))));
+      const cnt = {}; s.vc.forEach((c) => { const k = c.key; (cnt[k] || (cnt[k] = { V: 0, B: 0 }))[c.tag]++; });
+      grid.update((k) => { const c = cnt[k], n = PK.comboCount(k); return c ? { segs: [[C.raise, c.V / n], [C.fold, c.B / n]], title: `${k}: ${c.V} valor, ${c.B} blefe` } : { segs: [] }; });
+      gw.replaceChildren(el('div', { class: 'panel', style: { marginTop: '12px' } }, el('h3', {}, 'Range com que ele aposta'), UI.legend([[C.raise, 'Valor'], [C.fold, 'Blefe / semi-blefe']]), grid.el));
+    }
+    root.replaceChildren(el('h1', {}, 'Decisões contra ranges'), el('p', { class: 'sub' }, 'Pague ou desista contra o range com que cada tipo de amigo aposta. A equity é calculada (Monte Carlo) contra o range de aposta estimado, não contra todas as mãos dele — é isso que muda decisões na prática. Estimativa de ranges, não solver.'),
+      el('div', { class: 'row' }, el('div', { class: 'col gap' }, el('div', { class: 'inl' }, profSel, stBox, hardBox), stat, qEl, fb), el('div', { class: 'col' }, gw)));
+    showStat(); next();
+  }
+  APP.tabs.push({ id: 'spots', label: 'Decisões', mount });
+})();
