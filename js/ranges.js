@@ -127,7 +127,13 @@
     return { raise: r, call: c, fold: 1 - r - c };
   }
   const freqs = (sc, key) => adjust(sc, key, freqsBase(sc, key));
-  function scenarioList() {
+  const SEATS_BY = { 6: ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'], 5: ['HJ', 'CO', 'BTN', 'SB', 'BB'], 4: ['CO', 'BTN', 'SB', 'BB'] };
+  let size = 6;
+  const setSize = (n) => { size = SEATS_BY[n] ? n : 6; };
+  const getSize = () => size;
+  const activeSeats = () => SEATS_BY[size];
+  const LIMPER = { CO: 'HJ', BTN: 'CO', SB: 'BTN', BB: 'SB' };
+  function scenarioListAll() {
     const l = [];
     for (const p of ['UTG', 'HJ', 'CO', 'BTN', 'SB']) l.push({ type: 'rfi', hero: p });
     for (const h in VS_OPEN) for (const o in VS_OPEN[h]) l.push({ type: 'vsopen', hero: h, opener: o });
@@ -136,9 +142,13 @@
     for (const h in VS_4BET) l.push({ type: 'vs4bet', hero: h });
     return l;
   }
+  function scenarioList() {
+    const a = activeSeats(), has = (p) => a.includes(p);
+    return scenarioListAll().filter((s) => has(s.hero) && (s.type !== 'vsopen' || has(s.opener)) && (s.type !== 'vslimp' || has(LIMPER[s.hero])) && (s.type !== 'vs4bet' || has(VS_4BET[s.hero].ref)));
+  }
   const scName = (s) => s.type === 'vslimp' ? `${s.hero} vs limp` : s.type === 'vs4bet' ? `${s.hero} deu 3-bet, levou 4-bet` : s.type === 'rfi' ? `${s.hero} · abrir (RFI)` : s.type === 'vsopen' ? `${s.hero} vs open ${s.opener}` : `${s.hero} abriu, levou 3-bet`;
   const scDesc = (s) => s.type === 'vslimp' ? (s.hero === 'BB' ? 'O SB completou (limp) e você está no BB. Stacks 100bb. Dê check ou aumente (~4bb).' : `Um jogador deu limp (1bb) antes de você no ${s.hero}. Stacks 100bb. Isole (~4bb), complete (overlimp) ou desista.`) : s.type === 'vs4bet' ? `Você deu 3-bet no ${s.hero} e o vilão deu 4-bet (~22bb). Stacks 100bb.` : s.type === 'rfi' ? `Todos foldaram até você no ${s.hero}. Stack 100bb.` : s.type === 'vsopen' ? `${s.opener} abre 2.5bb. Você está no ${s.hero}. Stacks 100bb.` : `Você abriu no ${s.hero} (2.5bb) e o vilão deu 3-bet (~8bb). Stacks 100bb.`;
   const scLabels = (s) => s.type === 'vslimp' ? ['Fold', s.hero === 'BB' ? 'Check' : 'Overlimp', 'Iso-raise'] : s.type === 'vs4bet' ? ['Fold', 'Call', '5-bet all-in'] : s.type === 'rfi' ? ['Fold', null, 'Raise'] : s.type === 'vsopen' ? ['Fold', 'Call', '3-bet'] : ['Fold', 'Call', '4-bet'];
 
-  G.RG = { setMode, getMode, MODES, rankPct, HAND_ORDER, topPct, POS, RFI, VS_OPEN, VS_3BET, parsed, freqs, scenarioList, scName, scDesc, scLabels };
+  G.RG = { setSize, getSize, activeSeats, SEATS_BY, LIMPER, setMode, getMode, MODES, rankPct, HAND_ORDER, topPct, POS, RFI, VS_OPEN, VS_3BET, parsed, freqs, scenarioList, scName, scDesc, scLabels };
 })(typeof window !== 'undefined' ? window : globalThis);

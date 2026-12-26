@@ -128,9 +128,9 @@
   const ORDER = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
   function table(o) {
     const W = 600, H = 360, cx = 300, cy = 172, rx = 232, ry = 104, hero = o.hero, seats = o.seats || {};
-    const pt = (pos, k) => { const i = (ORDER.indexOf(pos) - ORDER.indexOf(hero) + 6) % 6, a = (90 + i * 60) * Math.PI / 180; return [cx + (rx + 6) * k * Math.cos(a) * 1.0, cy + (ry + 56) * k * Math.sin(a)]; };
+    const circ = ORDER.filter((p) => !o.active || o.active.includes(p)), n = circ.length, pt = (pos, k) => { const i = (circ.indexOf(pos) - circ.indexOf(hero) + n) % n, a = (90 + i * (360 / n)) * Math.PI / 180; return [cx + (rx + 6) * k * Math.cos(a) * 1.0, cy + (ry + 56) * k * Math.sin(a)]; };
     let g = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#0a1310" stroke="#1c2b24" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 14}" ry="${ry - 12}" fill="none" stroke="#12201a" stroke-width="1"/>`;
-    for (const pos of ORDER) {
+    for (const pos of circ) {
       const st = pos === hero ? 'hero' : (seats[pos] && seats[pos].st) || 'idle', [x, y] = pt(pos, 1);
       const sty = { hero: ['#0f2a1e', '#3ddc97', '#3ddc97'], villain: ['#2a1215', '#e04f56', '#ff9a9e'], fold: ['#0c0c0f', '#1d1d23', '#4a4a53'], idle: ['#15151a', '#2a2a32', '#b4b4bd'] }[st];
       g += `<g transform="translate(${x},${y})"><rect x="-37" y="-14" width="74" height="28" rx="14" fill="${sty[0]}" stroke="${sty[1]}" stroke-width="1.4"/><text y="4.5" text-anchor="middle" font-size="12.5" font-weight="650" fill="${sty[2]}" font-family="Inter,system-ui,sans-serif">${pos}</text></g>`;

@@ -1,7 +1,7 @@
 /* Preflop: ranges + treino */
 (function () {
   const { el, C, makeGrid, legend, store, pct, pick, ph, table, track } = UI;
-  const SCS = RG.scenarioList();
+  let SCS = RG.scenarioList();
   const COND = (sc) => sc.type === 'vs3bet' || sc.type === 'vs4bet';
   const sid = (s) => RG.scName(s);
   const segsOf = (f) => [[C.raise, f.raise], [C.call, f.call], [C.fold, f.fold]];
@@ -17,12 +17,12 @@
     let mid = null;
     if (sc.type === 'rfi') { ORD.forEach((p, i) => { if (i < hi) fold(p); }); mid = '1.5bb'; }
     if (sc.type === 'vsopen') { const oi = ORD.indexOf(sc.opener); ORD.forEach((p, i) => { if (i < hi && i !== oi) fold(p); }); set(sc.opener, { st: 'villain', chip: '2.5' }); mid = sc.hero === 'BB' || sc.hero === 'SB' ? '4bb' : '4bb'; if (sc.opener === 'SB') set('SB', { chip: '3' }); }
-    if (sc.type === 'vslimp') { const lim = { CO: 'HJ', BTN: 'CO', SB: 'BTN', BB: 'SB' }[sc.hero], li = ORD.indexOf(lim); ORD.forEach((p, i) => { if (i < hi && i !== li) fold(p); }); set(lim, { st: 'villain', chip: '1' }); mid = '2.5bb'; }
+    if (sc.type === 'vslimp') { const lim = RG.LIMPER[sc.hero], li = ORD.indexOf(lim); ORD.forEach((p, i) => { if (i < hi && i !== li) fold(p); }); set(lim, { st: 'villain', chip: '1' }); mid = '2.5bb'; }
     if (sc.type === 'vs3bet') { const v = sc.hero === 'BB' ? 'SB' : 'BB'; ORD.forEach((p) => { if (p !== hero && p !== v) fold(p); }); seats.SB = v === 'SB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; seats.BB = v === 'BB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; if (hero === 'SB') seats.SB = {}; set(hero, { chip: '2.5' }); mid = '10.5bb'; }
     if (sc.type === 'vs4bet') { const v = { BTN: 'CO', SB: 'BTN', BB: 'BTN' }[hero]; ORD.forEach((p) => { if (p !== hero && p !== v) fold(p); }); set(v, { st: 'villain', chip: '22' }); set(hero, { chip: '8' }); mid = '30bb'; }
     if (hero !== 'SB' && hero !== 'BB' && !seats[hero]) seats[hero] = {};
     if (hero === 'SB' || hero === 'BB') { /* mantém blinds */ }
-    return table({ hero, seats, cards, mid: mid ? el('div', { class: 'potl' }, 'pote ' + mid) : null });
+    return table({ hero, seats, cards, active: RG.activeSeats(), mid: mid ? el('div', { class: 'potl' }, 'pote ' + mid) : null });
   }
 
   function rangeStats(sc) {
@@ -38,18 +38,19 @@
   const modeSel = (after) => el('div', { class: 'field' }, el('label', {}, 'Mesa'), el('select', { onchange: (e) => { RG.setMode(e.target.value); store.set('pre_exmode', e.target.value); after(); } }, Object.entries(RG.MODES).map(([k, t]) => el('option', { value: k, selected: RG.getMode() === k }, t))));
 
   function mount(root) {
+    RG.setSize(store.get('size', 6)); SCS = RG.scenarioList();
     RG.setMode(store.get('pre_exmode', 'gto'));
     let mode = store.get('pre_mode', 'train');
     const seg = el('div', { class: 'seg' }, [['train', 'Treino'], ['charts', 'Ranges']].map(([m, t]) => el('button', { class: m === mode ? 'on' : '', onclick: () => { mode = m; store.set('pre_mode', m); mount(root); } }, t)));
     const body = el('div');
-    root.replaceChildren(ph('Preflop', '6-max, 100bb, open de 2.5bb. Ranges aproximados de soluções GTO; barras divididas indicam estratégia mista.', seg), body);
+    root.replaceChildren(ph('Preflop', RG.getSize() + '-max, 100bb, open de 2.5bb. As posições valem pela distância ao botão, então CO, BTN, SB e BB usam os mesmos ranges em qualquer tamanho de mesa. Barras divididas indicam estratégia mista.', seg), body);
     mode === 'charts' ? charts(body) : train(body, () => mount(root));
   }
 
   /* ---------- ranges ---------- */
   function charts(body) {
-    let cur = store.get('pre_chart', 0); if (cur >= SCS.length) cur = 0;
-    const sel = el('select', { style: { width: '100%' }, onchange: () => { cur = +sel.value; store.set('pre_chart', cur); draw(); } }, SCS.map((s, i) => el('option', { value: i, selected: i === cur }, sid(s))));
+    let cur = Math.max(0, SCS.findIndex((s) => sid(s) === store.get('pre_chart_name', '')));
+    const sel = el('select', { style: { width: '100%' }, onchange: () => { cur = +sel.value; store.set('pre_chart_name', sid(SCS[cur])); draw(); } }, SCS.map((s, i) => el('option', { value: i, selected: i === cur }, sid(s))));
     const info = el('div'), hint = el('div', { class: 'hint' }), tw = el('div'), noteEl = el('div'), lg = el('div');
     const grid = makeGrid({ onhover: (k) => { const sc = SCS[cur], f = RG.freqs(sc, k), L = RG.scLabels(sc); hint.textContent = `${k}  ${L[2]} ${pct(f.raise, 0)}${L[1] ? '  ' + L[1] + ' ' + pct(f.call, 0) : ''}  Fold ${pct(f.fold, 0)}`; } });
     function draw() {

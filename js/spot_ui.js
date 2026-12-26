@@ -70,7 +70,7 @@
       setTimeout(() => {
         sp = genSpot(opt);
         qEl.replaceChildren(el('div', { class: 'small', style: { marginBottom: '8px' } }, el('span', { class: 'tag g' }, sp.street), el('b', {}, sp.prof.name)),
-          table({ hero: 'BTN', seats: { UTG: { st: 'fold' }, HJ: { st: 'fold' }, CO: { st: 'fold' }, SB: { st: 'fold' }, BB: { st: 'villain', chip: sp.B + 'bb' } }, cards: sp.hero, mid: [el('div', {}, cardsEl(sp.board, true)), el('div', { class: 'potl' }, 'pote ' + sp.P + 'bb')] }),
+          table({ hero: 'BTN', active: RG.activeSeats(), seats: { UTG: { st: 'fold' }, HJ: { st: 'fold' }, CO: { st: 'fold' }, SB: { st: 'fold' }, BB: { st: 'villain', chip: sp.B + 'bb' } }, cards: sp.hero, mid: [el('div', {}, cardsEl(sp.board, true)), el('div', { class: 'potl' }, 'pote ' + sp.P + 'bb')] }),
           el('p', { class: 'small mute', style: { margin: '12px 0 0' } }, `Você paga ${sp.B}bb para ganhar ${(sp.P + sp.B).toFixed(1)}bb.`),
           el('div', { class: 'abar' }, el('button', { class: 'abtn fold', onclick: () => ans('fold') }, 'Fold', el('kbd', {}, 'F')), el('button', { class: 'abtn call', onclick: () => ans('call') }, 'Call', el('kbd', {}, 'C'))));
       }, 20);
