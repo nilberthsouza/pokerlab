@@ -1,6 +1,6 @@
 /* Aba Decisões: pagar ou foldar contra o range de aposta de um perfil de vilão */
 (function () {
-  const { el, C, makeGrid, cardsEl, store, pct, pick, rnd } = UI;
+  const { el, C, makeGrid, cardsEl, store, pct, pick, rnd, ph, table, track } = UI;
   const PROF = {
     station: { name: 'Calling station (paga tudo)', top: 45, value: 0.25, bl: ['fixed', 0.1], tip: 'Calling stations apostam quase só valor. Quando ele aposta grande e você tem um par fraco/blefe-catcher, <b>foldar</b> é quase sempre certo. Em compensação, pague menos blefes dele (ele não blefa) e aposte seu valor fino.' },
     nit: { name: 'Nit (só joga mãos fortes)', top: 12, value: 0.45, bl: ['none', 0], tip: 'O nit aposta o topo do range e quase nunca blefa. Contra aposta dele, só pague com mãos que batem o topo do range — pares médios foldam.' },
@@ -66,22 +66,22 @@
     const showStat = () => (stat.textContent = stats.t ? `Acertos: ${stats.c}/${stats.t} (${Math.round(100 * stats.c / stats.t)}%)` : '');
     function next() {
       answered = false; fb.replaceChildren(); gw.replaceChildren();
-      qEl.replaceChildren(el('div', { class: 'panel mute' }, 'Calculando range do vilão…'));
+      qEl.replaceChildren(el('div', { class: 'mute small' }, 'Calculando range do vilão…'));
       setTimeout(() => {
         sp = genSpot(opt);
-        qEl.replaceChildren(el('div', { class: 'panel' }, el('div', { class: 'inl' }, el('span', { class: 'tag g' }, sp.street.toUpperCase()), el('span', { class: 'tag' }, sp.prof.name)),
-          el('p', { class: 'mute small', style: { margin: '8px 0 4px' } }, 'Board'), cardsEl(sp.board), el('p', { class: 'mute small', style: { margin: '10px 0 4px' } }, 'Sua mão'), cardsEl(sp.hero),
-          el('p', { style: { fontSize: '16px', margin: '12px 0' }, html: `Pote: <b>${sp.P}bb</b>. O vilão aposta <b>${sp.B}bb</b>. Você paga <b>${sp.B}bb</b> para ganhar <b>${(sp.P + sp.B).toFixed(1)}bb</b>.` }),
-          el('div', { class: 'inl' }, el('button', { class: 'btn fold', onclick: () => ans('fold') }, 'Fold'), el('button', { class: 'btn call', onclick: () => ans('call') }, 'Call'))));
+        qEl.replaceChildren(el('div', { class: 'small', style: { marginBottom: '8px' } }, el('span', { class: 'tag g' }, sp.street), el('b', {}, sp.prof.name)),
+          table({ hero: 'BTN', seats: { UTG: { st: 'fold' }, HJ: { st: 'fold' }, CO: { st: 'fold' }, SB: { st: 'fold' }, BB: { st: 'villain', chip: sp.B + 'bb' } }, cards: sp.hero, mid: [el('div', {}, cardsEl(sp.board, true)), el('div', { class: 'potl' }, 'pote ' + sp.P + 'bb')] }),
+          el('p', { class: 'small mute', style: { margin: '12px 0 0' } }, `Você paga ${sp.B}bb para ganhar ${(sp.P + sp.B).toFixed(1)}bb.`),
+          el('div', { class: 'abar' }, el('button', { class: 'abtn fold', onclick: () => ans('fold') }, 'Fold', el('kbd', {}, 'F')), el('button', { class: 'abtn call', onclick: () => ans('call') }, 'Call', el('kbd', {}, 'C'))));
       }, 20);
     }
     function ans(a) {
       if (answered) return; answered = true; const s = sp, margin = Math.abs(s.eq - s.req) < 0.03;
       const should = s.eq > s.req ? 'call' : 'fold', ok = a === should || margin;
-      stats.t++; if (ok) stats.c++; store.set('spot_stats', stats); showStat();
+      stats.t++; if (ok) stats.c++; store.set('spot_stats', stats); track('spots'); showStat();
       const evc = s.eq * (s.P + s.B) - (1 - s.eq) * s.B;
       fb.replaceChildren(el('div', { class: 'fb ' + (ok ? 'ok' : 'bad') },
-        el('b', {}, ok ? (a === should ? '✔ Correto' : '✔ Na margem (as duas ações são ok)') : `✘ O correto era ${should === 'call' ? 'Call' : 'Fold'}`),
+        el('div', { class: 'v' }, ok ? (a === should ? 'Correto' : 'Na margem (as duas ações servem)') : `O correto era ${should === 'call' ? 'Call' : 'Fold'}`),
         el('table', { class: 't', style: { marginTop: '8px' } },
           el('tr', {}, el('th', {}, 'Sua equity vs. range que aposta'), el('td', {}, el('b', {}, pct(s.eq)))),
           el('tr', {}, el('th', {}, 'Equity necessária'), el('td', {}, pct(s.req))),
@@ -92,10 +92,12 @@
         el('div', { style: { marginTop: '10px' } }, el('button', { class: 'btn primary', onclick: next }, 'Próximo spot'))));
       const cnt = {}; s.vc.forEach((c) => { const k = c.key; (cnt[k] || (cnt[k] = { V: 0, B: 0 }))[c.tag]++; });
       grid.update((k) => { const c = cnt[k], n = PK.comboCount(k); return c ? { segs: [[C.raise, c.V / n], [C.fold, c.B / n]], title: `${k}: ${c.V} valor, ${c.B} blefe` } : { segs: [] }; });
-      gw.replaceChildren(el('div', { class: 'panel', style: { marginTop: '12px' } }, el('h3', {}, 'Range com que ele aposta'), UI.legend([[C.raise, 'Valor'], [C.fold, 'Blefe / semi-blefe']]), grid.el));
+      gw.replaceChildren(el('div', {}, el('h2', {}, 'Range com que ele aposta'), UI.legend([[C.raise, 'Valor'], [C.fold, 'Blefe / semi-blefe']]), grid.el));
     }
-    root.replaceChildren(el('h1', {}, 'Decisões contra ranges'), el('p', { class: 'sub' }, 'Pague ou desista contra o range com que cada tipo de amigo aposta. A equity é calculada (Monte Carlo) contra o range de aposta estimado, não contra todas as mãos dele — é isso que muda decisões na prática. Estimativa de ranges, não solver.'),
-      el('div', { class: 'row' }, el('div', { class: 'col gap' }, el('div', { class: 'inl' }, profSel, stBox, hardBox), stat, qEl, fb), el('div', { class: 'col' }, gw)));
+    const key = (e) => { if (!document.body.contains(qEl)) { removeEventListener('keydown', key); return; } if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (!answered && sp) { if (e.key === 'f') ans('fold'); else if (e.key === 'c') ans('call'); } else if (e.key === 'Enter' && answered) next(); };
+    addEventListener('keydown', key);
+    root.replaceChildren(ph('Decisões', 'Pague ou desista contra o range com que cada amigo aposta. A equity é contra o range de aposta estimado, não contra todas as mãos dele. É estimativa, não solver.'),
+      el('div', { class: 'split t42' }, el('div', {}, el('div', { class: 'field' }, el('label', {}, 'Vilão'), profSel), el('div', { class: 'inl' }, stBox, hardBox), stat, qEl), el('div', {}, fb, gw)));
     showStat(); next();
   }
   APP.tabs.push({ id: 'spots', label: 'Decisões', mount });

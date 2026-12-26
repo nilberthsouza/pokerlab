@@ -102,6 +102,48 @@
   const pct = (x, d = 1) => (100 * x).toFixed(d) + '%';
   const rnd = (n) => (Math.random() * n) | 0;
   const pick = (a) => a[rnd(a.length)];
-  G.UI = { C, el, cardEl, cardsEl, cardText, makeGrid, legend, cardPicker, store, pct, rnd, pick };
+
+  /* ---------- ícones (traço 1.6) ---------- */
+  const ICONS = {
+    home: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/>',
+    preflop: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
+    math: '<path d="M5 8h6M8 5v6M14 8h5M5 17h6M14 15.5h5M14 18.5h5"/>',
+    spots: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',
+    equity: '<path d="M12 4a8 8 0 1 0 8 8h-8z"/><path d="M15 3.2A8 8 0 0 1 20.8 9H15z"/>',
+    solver: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4m0 0-6 6m6-6 6 6"/>',
+    friends: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.5-3.4 2.7-5 5.5-5s5 1.6 5.5 5"/><path d="M16 5.8a3 3 0 0 1 0 5.4M17.5 14.3c1.8.5 3 2 3.3 4.7"/>',
+    spade: '<path d="M12 3C8 8 4.5 10.5 4.5 14a3.7 3.7 0 0 0 6.3 2.6c-.1 1.6-.7 3-1.8 4.4h6c-1.1-1.4-1.7-2.8-1.8-4.4A3.7 3.7 0 0 0 19.5 14C19.5 10.5 16 8 12 3z" fill="currentColor" stroke="none"/>',
+  };
+  const icon = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = ICONS[n] || ''; return s; };
+  const ph = (title, sub, right) => el('div', { class: 'ph' }, el('div', {}, el('h1', {}, title), sub ? el('p', {}, sub) : null), right || null);
+  const today = () => new Date().toISOString().slice(0, 10);
+  function track(key, n) {
+    const d = store.get('daily', {});
+    if (d.d !== today()) { for (const k in d) delete d[k]; d.d = today(); }
+    d[key] = (d[key] || 0) + (n || 1); store.set('daily', d);
+  }
+  const daily = () => { const d = store.get('daily', {}); return d.d === today() ? d : { d: today() }; };
+
+  /* ---------- mesa 6-max em SVG ---------- */
+  const ORDER = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
+  function table(o) {
+    const W = 600, H = 360, cx = 300, cy = 172, rx = 232, ry = 104, hero = o.hero, seats = o.seats || {};
+    const pt = (pos, k) => { const i = (ORDER.indexOf(pos) - ORDER.indexOf(hero) + 6) % 6, a = (90 + i * 60) * Math.PI / 180; return [cx + (rx + 6) * k * Math.cos(a) * 1.0, cy + (ry + 56) * k * Math.sin(a)]; };
+    let g = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#0a1310" stroke="#1c2b24" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 14}" ry="${ry - 12}" fill="none" stroke="#12201a" stroke-width="1"/>`;
+    for (const pos of ORDER) {
+      const st = pos === hero ? 'hero' : (seats[pos] && seats[pos].st) || 'idle', [x, y] = pt(pos, 1);
+      const sty = { hero: ['#0f2a1e', '#3ddc97', '#3ddc97'], villain: ['#2a1215', '#e04f56', '#ff9a9e'], fold: ['#0c0c0f', '#1d1d23', '#4a4a53'], idle: ['#15151a', '#2a2a32', '#b4b4bd'] }[st];
+      g += `<g transform="translate(${x},${y})"><rect x="-37" y="-14" width="74" height="28" rx="14" fill="${sty[0]}" stroke="${sty[1]}" stroke-width="1.4"/><text y="4.5" text-anchor="middle" font-size="12.5" font-weight="650" fill="${sty[2]}" font-family="Inter,system-ui,sans-serif">${pos}</text></g>`;
+      const chip = seats[pos] && seats[pos].chip;
+      if (chip) { const [bx, by] = pos === hero ? [pt(pos, 1)[0] + 84, pt(pos, 1)[1] - 40] : pt(pos, 0.6); g += `<g transform="translate(${bx},${by})"><rect x="-27" y="-11" width="54" height="22" rx="11" fill="#1a1508" stroke="#e9b44c" stroke-width="1.2"/><text y="4" text-anchor="middle" font-size="11.5" font-weight="650" fill="#e9b44c" font-family="ui-monospace,Consolas,monospace">${chip}</text></g>`; }
+      if (pos === 'BTN') { const [dx, dy] = pt(pos, 0.8); g += `<g transform="translate(${dx + 54},${dy - 6})"><circle r="9" fill="#ececf0"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000">D</text></g>`; }
+    }
+    const root = el('div', { class: 'table' });
+    root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mesa">${g}</svg>`;
+    if (o.mid) root.append(el('div', { class: 'mid' }, o.mid));
+    if (o.cards) root.append(el('div', { class: 'hc' }, o.cards.map((c) => cardEl(c))));
+    return root;
+  }
+  G.UI = { ICONS, icon, ph, track, daily, table,  C, el, cardEl, cardsEl, cardText, makeGrid, legend, cardPicker, store, pct, rnd, pick };
   G.APP = { tabs: [] };
 })(window);

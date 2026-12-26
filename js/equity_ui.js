@@ -17,27 +17,26 @@
       grid.el, pctEl, el('div', { class: 'field', style: { marginTop: '8px' } }, el('label', {}, 'Texto do range (ex.: 77+,ATs+,KQo,A5s-A2s:0.5)'), txt));
     function calc() {
       const s = picker.state, hero = [s[0], s[1]], board = s.slice(2, 7).filter((x) => x >= 0);
-      if (hero[0] < 0 || hero[1] < 0) return out.replaceChildren(el('div', { class: 'fb bad' }, 'Escolha as 2 cartas do herói (H1, H2).'));
-      if (board.length === 1 || board.length === 2) return out.replaceChildren(el('div', { class: 'fb bad' }, 'O board precisa ter 0, 3, 4 ou 5 cartas.'));
+      if (hero[0] < 0 || hero[1] < 0) return out.replaceChildren(el('div', { class: 'note' }, 'Escolha as 2 cartas do herói (H1, H2).'));
+      if (board.length === 1 || board.length === 2) return out.replaceChildren(el('div', { class: 'note' }, 'O board precisa ter 0, 3, 4 ou 5 cartas.'));
       const dead = [...hero, ...board]; let vc;
-      if (mode === 'hand') { if (s[7] < 0 || s[8] < 0) return out.replaceChildren(el('div', { class: 'fb bad' }, 'Escolha V1 e V2.')); vc = [{ a: s[7], b: s[8], w: 1 }]; }
+      if (mode === 'hand') { if (s[7] < 0 || s[8] < 0) return out.replaceChildren(el('div', { class: 'note' }, 'Escolha V1 e V2.')); vc = [{ a: s[7], b: s[8], w: 1 }]; }
       else vc = PK.rangeCombos(vr, dead);
-      if (!vc.length) return out.replaceChildren(el('div', { class: 'fb bad' }, 'Range do vilão vazio.'));
+      if (!vc.length) return out.replaceChildren(el('div', { class: 'note' }, 'Range do vilão vazio.'));
       const h = [{ a: hero[0], b: hero[1], w: 1 }];
       const r = board.length === 5 && mode === 'range' ? Object.assign(PK.equityRiverExact(hero, vc, board), { n: vc.length }) : PK.equity(h, vc, board, 40000);
       const rows = mode === 'range' ? PRESETS.slice(0, 8).map(([t, p]) => { const q = PK.equity(h, PK.rangeCombos(RG.topPct(p), dead), board, 6000); return [t, q && q.eq]; }) : [];
       const cat = board.length >= 3 ? PK.CAT[PK.catOf(PK.evaluate([...hero, ...board]))] : null;
-      out.replaceChildren(el('div', { class: 'panel gap' },
-        el('div', { class: 'inl' }, el('span', { class: 'big' }, pct(r.eq)), el('span', { class: 'mute' }, 'equity do herói'), cat ? el('span', { class: 'tag g' }, 'Você tem: ' + cat) : null),
+      out.replaceChildren(el('div', { class: 'gap' },
+        el('div', { class: 'inl' }, el('span', { class: 'big' }, pct(r.eq)), el('span', { class: 'mute' }, 'equity do herói'), cat ? el('span', { class: 'tag g', style: { margin: 0 } }, 'Você tem ' + cat) : null),
         el('div', { class: 'bar' }, el('div', { style: { width: r.win * 100 + '%', background: C.call } }, pct(r.win, 0)), el('div', { style: { width: r.tie * 100 + '%', background: '#9a9aa5' } }, r.tie > 0.04 ? pct(r.tie, 0) : ''), el('div', { style: { width: r.lose * 100 + '%', background: C.raise, color: '#fff' } }, pct(r.lose, 0))),
         el('div', { class: 'small mute' }, 'Verde = vitória · cinza = empate · vermelho = derrota. Para pagar uma aposta você precisa de equity ≥ aposta/(pote+2·aposta).'),
-        rows.length ? el('div', {}, el('h3', {}, 'Sua mão contra ranges do vilão'), el('table', { class: 't' }, el('tr', {}, rows.map(([t]) => el('th', {}, t))), el('tr', {}, rows.map(([, e]) => el('td', {}, e == null ? '–' : pct(e, 0)))))) : null));
+        rows.length ? el('div', {}, el('h2', {}, 'Sua mão contra ranges do vilão'), el('table', { class: 't' }, el('tr', {}, rows.map(([t]) => el('th', {}, t))), el('tr', {}, rows.map(([, e]) => el('td', {}, e == null ? '–' : pct(e, 0)))))) : null));
     }
-    root.replaceChildren(el('h1', {}, 'Equity'), el('p', { class: 'sub' }, 'Calcule sua equity contra uma mão ou um range (Monte Carlo no navegador). Clique em um slot e depois nas cartas.'),
-      el('div', { class: 'row' }, el('div', { class: 'col' }, el('div', { class: 'panel' }, el('h3', {}, 'Cartas'), el('div', { class: 'tiny mute' }, 'H = herói · F/T/R = flop/turn/river · V = vilão (opcional)'), picker.el,
-        el('div', { class: 'inl', style: { marginTop: '10px' } }, el('button', { class: 'btn primary', onclick: calc }, 'Calcular'), el('button', { class: 'btn', onclick: () => { picker.clear(); out.replaceChildren(); } }, 'Limpar cartas')), )),
-        el('div', { class: 'col' }, el('div', { class: 'panel' }, modeSel, el('div', { style: { height: '10px' } }), rangeBox, handNote)), ),
-      el('div', { style: { marginTop: '14px' } }, out));
+    root.replaceChildren(UI.ph('Equity', 'Sua equity contra uma mão ou um range (Monte Carlo no navegador). Clique num slot e depois nas cartas.'),
+      el('div', { class: 'split' }, el('div', {}, el('h2', {}, 'Cartas'), el('div', { class: 'tiny dim' }, 'H herói · F, T, R flop, turn, river · V vilão (opcional)'), picker.el,
+        el('div', { class: 'inl', style: { marginTop: '10px' } }, el('button', { class: 'btn primary', onclick: calc }, 'Calcular equity'), el('button', { class: 'btn', onclick: () => { picker.clear(); out.replaceChildren(); } }, 'Limpar cartas')), el('div', { style: { marginTop: '22px' } }, out)),
+        el('div', {}, el('h2', {}, 'Vilão'), modeSel, el('div', { style: { height: '12px' } }), rangeBox, handNote)));
     drawGrid(true);
   }
   APP.tabs.push({ id: 'equity', label: 'Equity', mount });

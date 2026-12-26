@@ -1,6 +1,6 @@
 /* Aba Matemática: treino de pot odds / MDF / outs + calculadoras */
 (function () {
-  const { el, store, pick, rnd } = UI;
+  const { el, store, pick, rnd, ph, track } = UI;
   const C2 = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
   const fl = (n) => n; 
   const FR = [[0.25, '1/4 do pote'], [1 / 3, '1/3 do pote'], [0.5, '1/2 pote'], [2 / 3, '2/3 do pote'], [0.75, '3/4 do pote'], [1, 'pote'], [1.5, '1.5x pote'], [2, '2x pote']];
@@ -32,8 +32,8 @@
   function mount(root) {
     let mode = store.get('math_mode', 'train');
     const body = el('div');
-    const tabs = el('div', { class: 'tabs2' }, [['train', 'Treino'], ['calc', 'Calculadoras']].map(([m, t]) => el('button', { class: m === mode ? 'on' : '', onclick: () => { mode = m; store.set('math_mode', m); mount(root); } }, t)));
-    root.replaceChildren(el('h1', {}, 'Matemática'), el('p', { class: 'sub' }, 'Pot odds, MDF, outs e blefes: automatize os números para decidir rápido na mesa. Responda em % (pode usar decimais).'), tabs, body);
+    const tabs = el('div', { class: 'seg' }, [['train', 'Treino'], ['calc', 'Calculadoras']].map(([m, t]) => el('button', { class: m === mode ? 'on' : '', onclick: () => { mode = m; store.set('math_mode', m); mount(root); } }, t)));
+    root.replaceChildren(ph('Matemática', 'Pot odds, MDF, outs e blefes. Responda em % (decimais valem).', tabs), body);
     mode === 'calc' ? calc(body) : train(body);
   }
 
@@ -44,13 +44,13 @@
     const inp = el('input', { type: 'number', step: '0.1', placeholder: '%', style: { width: '120px' }, onkeydown: (e) => { if (e.key === 'Enter') { answered ? next() : check(); } } });
     const sel = el('select', { onchange: () => { mix = sel.value === 'mix'; kind = mix ? kind : sel.value; next(); } }, el('option', { value: 'mix' }, 'Todos (misto)'), kinds.map((k) => el('option', { value: k }, NAMES[k])));
     function showStat() { stat.innerHTML = kinds.map((k) => { const s = st[k]; return s && s[1] ? `${NAMES[k]}: <b>${Math.round(100 * s[0] / s[1])}%</b> (${s[1]})` : null; }).filter(Boolean).join(' · ') || 'Sem histórico ainda.'; }
-    function next() { answered = false; fb.replaceChildren(); if (mix) kind = pick(kinds); q = GEN[kind](); qEl.innerHTML = `<div class="panel"><div class="tag g">${NAMES[kind]}</div><p style="font-size:17px;margin:10px 0">${q.q}</p></div>`; inp.value = ''; inp.focus(); }
+    function next() { answered = false; fb.replaceChildren(); if (mix) kind = pick(kinds); q = GEN[kind](); qEl.innerHTML = `<div class="tag g">${NAMES[kind]}</div><p style="font-size:18px;line-height:1.5;margin:8px 0 4px;max-width:56ch">${q.q}</p>`; inp.value = ''; inp.focus(); }
     function check() {
       if (inp.value === '') return; answered = true; const v = parseFloat(inp.value), ok = Math.abs(v - q.ans) <= q.tol;
-      const s = st[kind] || (st[kind] = [0, 0]); s[1]++; if (ok) s[0]++; store.set('math_stats', st); showStat();
+      const s = st[kind] || (st[kind] = [0, 0]); s[1]++; if (ok) s[0]++; store.set('math_stats', st); track('math'); showStat();
       fb.replaceChildren(el('div', { class: 'fb ' + (ok ? 'ok' : 'bad') }, el('b', {}, ok ? '✔ Correto' : `✘ Resposta: ${q.ans.toFixed(1)}%`), el('div', { class: 'small', html: q.why }), el('div', { style: { marginTop: '10px' } }, el('button', { class: 'btn primary', onclick: next }, 'Próxima ⏎'))));
     }
-    body.append(el('div', { class: 'gap', style: { maxWidth: '640px' } }, el('div', { class: 'field' }, el('label', {}, 'Tipo'), sel), qEl, el('div', { class: 'inl' }, inp, el('button', { class: 'btn primary', onclick: () => (answered ? next() : check()) }, 'Responder')), fb, stat));
+    body.append(el('div', { class: 'gap', style: { maxWidth: '620px' } }, el('div', { class: 'field' }, el('label', {}, 'Tipo'), sel), qEl, el('div', { class: 'inl' }, inp, el('button', { class: 'btn primary', style: { height: '34px' }, onclick: () => (answered ? next() : check()) }, 'Responder')), fb, stat));
     showStat(); next();
   }
 
@@ -58,10 +58,10 @@
     const num = (v, d) => el('input', { type: 'number', value: v, step: 'any', style: { width: '110px' }, oninput: upd, 'data-k': d });
     const mk = (label, v, k) => el('div', { class: 'field' }, el('label', {}, label), num(v, k));
     const o1 = el('div'), o2 = el('div'), o3 = el('div'), o4 = el('div');
-    const p1 = el('div', { class: 'panel' }, el('h3', {}, 'Pot odds / MDF / blefe'), el('div', { class: 'inl' }, mk('Pote', 100, 'P'), mk('Aposta', 66, 'B')), o1);
-    const p2 = el('div', { class: 'panel' }, el('h3', {}, 'EV de um blefe contra o seu amigo'), el('div', { class: 'inl' }, mk('Pote', 100, 'P2'), mk('Aposta', 66, 'B2'), mk('Ele folda (%)', 30, 'F'), mk('Equity se pagar (%)', 10, 'E')), o2);
-    const p3 = el('div', { class: 'panel' }, el('h3', {}, 'Outs'), el('div', { class: 'inl' }, mk('Outs', 9, 'N')), o3);
-    const p4 = el('div', { class: 'panel' }, el('h3', {}, 'SPR (stack-to-pot)'), el('div', { class: 'inl' }, mk('Stack efetivo', 90, 'S'), mk('Pote', 12, 'P4')), o4);
+    const p1 = el('div', { class: 'sec' }, el('h2', {}, 'Pot odds / MDF / blefe'), el('div', { class: 'inl' }, mk('Pote', 100, 'P'), mk('Aposta', 66, 'B')), o1);
+    const p2 = el('div', { class: 'sec' }, el('h2', {}, 'EV de um blefe contra o seu amigo'), el('div', { class: 'inl' }, mk('Pote', 100, 'P2'), mk('Aposta', 66, 'B2'), mk('Ele folda (%)', 30, 'F'), mk('Equity se pagar (%)', 10, 'E')), o2);
+    const p3 = el('div', { class: 'sec' }, el('h2', {}, 'Outs'), el('div', { class: 'inl' }, mk('Outs', 9, 'N')), o3);
+    const p4 = el('div', { class: 'sec' }, el('h2', {}, 'SPR (stack-to-pot)'), el('div', { class: 'inl' }, mk('Stack efetivo', 90, 'S'), mk('Pote', 12, 'P4')), o4);
     function v(k) { return parseFloat(body.querySelector(`[data-k="${k}"]`).value) || 0; }
     function upd() {
       const P = v('P'), B = v('B');

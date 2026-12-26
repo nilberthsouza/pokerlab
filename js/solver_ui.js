@@ -33,7 +33,7 @@
 
     async function run() {
       const board = picker.state.filter((x) => x >= 0);
-      const err = (m) => out.replaceChildren(el('div', { class: 'fb bad' }, m));
+      const err = (m) => out.replaceChildren(el('div', { class: 'note' }, m));
       if (board.length !== 5) return err('Selecione as 5 cartas do board (river).');
       const oop = PK.rangeCombos(PK.parseRange(oopT.value), board), ip = PK.rangeCombos(PK.parseRange(ipT.value), board);
       if (!oop.length || !ip.length) return err('Os dois ranges precisam ter pelo menos uma mão.');
@@ -68,7 +68,7 @@
 
     function results(G, E, lock, evG, evE, c) {
       let which = 'G', path = [];
-      const wrap = el('div', { class: 'row' }), left = el('div', { class: 'col gap' }), right = el('div', { class: 'col' });
+      const wrap = el('div', { class: 'gap' }), left = el('div', { class: 'gap' }), right = el('div');
       const grid = makeGrid({ onhover: (k) => hover(k) }), hint = el('div', { class: 'hint' });
       let curSummary = null, curNode = null;
       const hover = (k) => { const cell = curSummary && curSummary.cells[k]; if (!cell) { hint.textContent = k + ': fora do range'; return; } hint.textContent = `${k}: ` + curNode.actions.map((a, i) => `${a.label} ${Math.round(cell.f[i] * 100)}%`).join(' · ') + ` (${(cell.share * 100).toFixed(0)}% do range chega aqui)`; };
@@ -78,39 +78,41 @@
       function draw() {
         const s = S(), node = nodeAt(); curNode = node;
         crumbs.replaceChildren(el('button', { class: 'crumb' + (!path.length ? ' on' : ''), onclick: () => { path = []; draw(); } }, 'Início'));
-        let n = s.root; path.forEach((i, idx) => { const a = n.actions[i]; crumbs.append(el('button', { class: 'crumb' + (idx === path.length - 1 ? ' on' : ''), onclick: () => { path = path.slice(0, idx + 1); draw(); } }, (n.player ? 'IP ' : 'OOP ') + a.label)); n = a.child; });
+        let n = s.root; path.forEach((i, idx) => { const a = n.actions[i]; crumbs.append(el('span', { class: 'sl' }, '›'), el('button', { class: 'crumb' + (idx === path.length - 1 ? ' on' : ''), onclick: () => { path = path.slice(0, idx + 1); draw(); } }, (n.player ? 'IP ' : 'OOP ') + a.label)); n = a.child; });
         const sm = s.summary(node); curSummary = sm;
-        head.innerHTML = `<h3>${node.player ? 'IP' : 'OOP'} age${which === 'E' && node.player === 1 ? ' (estratégia fixa do vilão)' : ''}</h3>`;
+        head.innerHTML = `<h2>${node.player ? 'IP' : 'OOP'} age${which === 'E' && node.player === 1 ? ' · estratégia fixa do vilão' : ''}</h2>`;
         acts.replaceChildren(...node.actions.map((a, i, arr) => el('button', { class: 'act', style: { background: barCol(a, i, arr), opacity: a.child.type === 'act' ? 1 : 0.85, cursor: a.child.type === 'act' ? 'pointer' : 'default' }, onclick: () => { if (a.child.type === 'act') { path.push(i); draw(); } } }, a.label, el('small', {}, pct(sm.freq[i], 1)))));
         grid.update((k) => { const cell = sm.cells[k]; if (!cell) return { dim: true, segs: [] }; return { segs: node.actions.map((a, i, arr) => [barCol(a, i, arr), cell.f[i]]), dim: cell.share < 0.02 }; });
         lg.replaceChildren(legend(node.actions.map((a, i, arr) => [barCol(a, i, arr), a.label])));
       }
-      const toggle = E ? el('div', { class: 'tabs2' }, [['G', 'GTO (equilíbrio)'], ['E', 'Exploit vs. ' + lock.name]].map(([k, t]) => el('button', { class: k === which ? 'on' : '', onclick: (e) => { which = k; path = []; toggle.querySelectorAll('button').forEach((b) => b.classList.remove('on')); e.target.classList.add('on'); draw(); } }, t))) : null;
+      const toggle = E ? el('div', { class: 'seg', style: { alignSelf: 'start' } }, [['G', 'GTO (equilíbrio)'], ['E', 'Exploit vs. ' + lock.name]].map(([k, t]) => el('button', { class: k === which ? 'on' : '', onclick: (e) => { which = k; path = []; toggle.querySelectorAll('button').forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); draw(); } }, t))) : null;
       left.append(toggle, crumbs, head, acts, lg, hint, grid.el);
       if (E) {
         const gain = evE - evG, rootG = G.summary(G.root), rootE = E.summary(E.root);
         const bf = (sm, node) => node.actions.reduce((s, a, i) => s + (a.kind === 'bet' || a.kind === 'allin' ? sm.freq[i] : 0), 0);
         const tips = []; if (lock.callPct > 0.55) tips.push('Ele <b>paga demais</b>: corte os blefes e aposte mais mãos de valor fino (pares médios, segundo par).'); if (lock.callPct < 0.45) tips.push('Ele <b>folda demais</b>: aumente os blefes e aposte pequeno/médio com mãos fracas.'); if (lock.valuePct < 0.2 && lock.bluffPct === 0) tips.push('Ele quase nunca aposta: quando checa, sua mão média tem valor — pode apostar fino em vez de passar.');
-        right.append(el('div', { class: 'panel gap' }, el('h3', {}, 'Exploit vs. ' + lock.name), el('div', { class: 'small mute' }, lock.name + ': ' + lock.tip + '.'),
-          el('div', { class: 'stat' }, el('div', {}, el('b', {}, (evG >= 0 ? '+' : '') + evG.toFixed(2) + 'bb'), el('span', {}, 'EV do OOP jogando GTO')), el('div', {}, el('b', { style: { color: 'var(--accent)' } }, (evE >= 0 ? '+' : '') + evE.toFixed(2) + 'bb'), el('span', {}, 'EV do OOP com exploit')), el('div', {}, el('b', { style: { color: 'var(--accent)' } }, '+' + gain.toFixed(2) + 'bb'), el('span', {}, 'ganho por exploitar'))),
+        right.append(el('div', { class: 'gap' }, el('h2', {}, 'Exploit vs. ' + lock.name), el('div', { class: 'small mute' }, lock.name + ': ' + lock.tip + '.'),
+          el('div', { class: 'kpis sm' }, el('div', { class: 'kpi' }, el('b', {}, (evG >= 0 ? '+' : '') + evG.toFixed(2) + 'bb'), el('span', {}, 'EV do OOP jogando GTO')), el('div', { class: 'kpi' }, el('b', { style: { color: 'var(--accent)' } }, (evE >= 0 ? '+' : '') + evE.toFixed(2) + 'bb'), el('span', {}, 'EV do OOP com exploit')), el('div', { class: 'kpi' }, el('b', { style: { color: 'var(--accent)' } }, '+' + gain.toFixed(2) + 'bb'), el('span', {}, 'ganho por exploitar'))),
           el('div', { class: 'small' }, `Frequência de aposta do OOP: GTO ${pct(bf(rootG, G.root), 0)} → exploit ${pct(bf(rootE, E.root), 0)}.`),
           el('ul', { class: 'l small', html: tips.map((t) => '<li>' + t + '</li>').join('') }),
           el('div', { class: 'tiny mute' }, 'EV em bb relativo a um baseline fixo (útil só para comparar as duas linhas). O exploit é a melhor resposta à estratégia fixa do perfil acima.')));
       }
-      right.append(el('div', { class: 'panel', style: { marginTop: '14px' } }, el('h3', {}, 'Como ler'), el('ul', { class: 'l small' },
+      right.append(el('div', {}, el('h2', {}, 'Como ler'), el('ul', { class: 'l small' },
         el('li', {}, 'Cada célula é uma classe de mão; as barras mostram a % de cada ação. Clique numa ação para ver a resposta do outro jogador.'),
         el('li', {}, 'Células apagadas: o jogador raramente chega com essa mão naquele ponto.'),
         el('li', {}, 'Resolve só o river, com os ranges e tamanhos que você escolher. Quanto mais realistas os ranges (estreitados pelas ações do flop e turn), mais útil o resultado.'))));
-      wrap.append(left, right); out.replaceChildren(wrap); draw();
+      const rk = [...right.children]; wrap.append(...(E ? [rk[0]] : []), left, rk[rk.length - 1]); out.replaceChildren(wrap); draw();
     }
 
-    root.replaceChildren(el('h1', {}, 'Solver de river'), el('p', { class: 'sub' }, 'Mini-solver GTO que roda no seu navegador (CFR+), sem servidor. Resolve spots de river e mostra como exploitar um perfil de vilão.'),
-      el('div', { class: 'row' },
-        el('div', { class: 'col panel' }, el('h3', {}, 'Board (river)'), picker.el, el('div', { class: 'row', style: { marginTop: '8px' } },
-          el('div', { class: 'col' }, el('label', {}, 'Pote (bb)'), potI), el('div', { class: 'col' }, el('label', {}, 'Stack efetivo restante (bb)'), stI))),
-        el('div', { class: 'col panel' }, el('div', { class: 'field' }, el('label', {}, 'Range OOP (age primeiro)'), presets(oopT), oopT), el('div', { class: 'field' }, el('label', {}, 'Range IP (age depois)'), presets(ipT), ipT)),
-        el('div', { class: 'col panel' }, el('label', {}, 'Tamanhos de aposta (% do pote)'), el('div', {}, betBox, el('label', { class: 'chk' }, allinBox, 'All-in')), el('div', { class: 'field' }, raiseSel), el('div', { class: 'field' }, itSel), el('div', { class: 'field' }, lockSel), runBtn)),
-      el('div', { style: { marginTop: '12px' } }, prog, status), out);
+    root.replaceChildren(UI.ph('Solver de river', 'Mini-solver GTO (CFR+) que roda no seu navegador. Resolve o river com os ranges e tamanhos que você escolher e mostra como exploitar um perfil de vilão.'),
+      el('div', { class: 'split cfg cfgw' },
+        el('div', {},
+          el('div', { class: 'sec' }, el('h2', {}, 'Board'), picker.el),
+          el('div', { class: 'sec' }, el('h2', {}, 'Ranges'), el('div', { class: 'field' }, el('label', {}, 'OOP (age primeiro)'), presets(oopT), oopT), el('div', { class: 'field' }, el('label', {}, 'IP (age depois)'), presets(ipT), ipT)),
+          el('div', { class: 'sec' }, el('h2', {}, 'Stacks'), el('div', { class: 'inl' }, el('div', {}, el('label', {}, 'Pote (bb)'), potI), el('div', {}, el('label', {}, 'Stack restante (bb)'), stI))),
+          el('div', { class: 'sec' }, el('h2', {}, 'Apostas'), el('div', {}, betBox, el('label', { class: 'chk' }, allinBox, 'All-in')), el('div', { class: 'field' }, raiseSel)),
+          el('div', { class: 'sec' }, el('h2', {}, 'Resolver'), el('div', { class: 'field' }, itSel), el('div', { class: 'field' }, el('label', {}, 'Vilão IP'), lockSel), runBtn, el('div', { style: { marginTop: '12px' } }, prog, status))),
+        out));
   }
-  APP.tabs.push({ id: 'solver', label: 'Solver de River', mount });
+  APP.tabs.push({ id: 'solver', label: 'Solver de river', mount });
 })();
