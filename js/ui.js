@@ -151,17 +151,27 @@
 
   /* ---------- mesa 6-max em SVG ---------- */
   /* ficha: pilha de discos (cor e altura pelo valor) + valor em destaque */
-  function chipStack(x, y, val, left) {
+  const CS = 1.35;
+  function chipDims(val) {
     const amt = parseFloat(String(val).replace(',', '.')) || 0, txt = String(val).replace('bb', '').replace('.', ',');
-    const tier = amt < 1 ? ['#e6e8ee', '#9aa0b0', '#3a3f4d'] : amt < 5 ? ['#e0483f', '#9c2a24', '#ffffff'] : amt < 15 ? ['#2f9d63', '#1c6a41', '#ffffff'] : ['#23232b', '#0d0d11', '#e9b44c'];
-    const n = amt < 1 ? 1 : amt < 3 ? 2 : amt < 9 ? 3 : amt < 15 ? 4 : 5, rx = 13, ry = 5.2, h = 3.6;
-    let s = `<g transform="translate(${x},${y}) scale(1.55)"><ellipse cx="0" cy="${ry + 2}" rx="${rx + 2}" ry="${ry + 1}" fill="#000" opacity=".35"/>`;
+    return { amt, txt, n: amt < 1 ? 1 : amt < 3 ? 2 : amt < 9 ? 3 : amt < 15 ? 4 : 5, w: 14 + txt.length * 9.2 + 17 };
+  }
+  /* retângulos (stack e valor) para checar colisão */
+  function chipRects(bx, by, d, left) {
+    const s = CS, lx = 22 * s, ll = left ? bx - lx - d.w * s : bx + lx, lt = by + (-d.n * 3.6 / 2 + 2) * s - 12 * s;
+    return [[bx - 15 * s, by - d.n * 3.6 * s - 6 * s, bx + 15 * s, by + 9 * s], [ll, lt, ll + d.w * s, lt + 24 * s]];
+  }
+  function chipStack(x, y, val, left) {
+    const d = chipDims(val), amt = d.amt, txt = d.txt, n = d.n, w = d.w;
+    const tier = amt < 1 ? ['#e6e8ee', '#9aa0b0', '#3a3f4d'] : amt < 5 ? ['#e0483f', '#9c2a24', '#ffffff'] : amt < 15 ? ['#2f9d63', '#1c6a41', '#ffffff'] : ['#5a5a6c', '#2c2c38', '#e9b44c'];
+    const rx = 13, ry = 5.2, h = 3.6;
+    let s = `<g transform="translate(${x},${y}) scale(${CS})"><ellipse cx="0" cy="${ry + 2}" rx="${rx + 2}" ry="${ry + 1}" fill="#000" opacity=".35"/>`;
     for (let i = 0; i < n; i++) {
       const cy = -i * h;
       s += `<path d="M${-rx} ${cy} v${h} a${rx} ${ry} 0 0 0 ${2 * rx} 0 v${-h}z" fill="${tier[1]}"/><ellipse cx="0" cy="${cy}" rx="${rx}" ry="${ry}" fill="${tier[0]}"/>`;
       s += `<ellipse cx="0" cy="${cy}" rx="${rx - 3.4}" ry="${ry - 1.5}" fill="none" stroke="${tier[2]}" stroke-width="1.1" stroke-dasharray="3 2.6" opacity=".85"/>`;
     }
-    const lx = rx + 9, w = 14 + txt.length * 9.2 + 17;
+    const lx = rx + 9;
     s += `<g transform="translate(${left ? -lx - w : lx},${-n * h / 2 + 2})"><rect x="0" y="-12" width="${w}" height="24" rx="7" fill="#08080a" stroke="#4a4a56" stroke-width="1"/><text x="9" y="5.5" font-size="15" font-weight="750" fill="#fff" font-family="ui-monospace,Consolas,monospace" style="font-variant-numeric:tabular-nums">${txt}</text><text x="${9 + txt.length * 9.2 + 2}" y="5.5" font-size="10.5" font-weight="600" fill="#9a9aa6" font-family="Inter,system-ui,sans-serif">bb</text></g></g>`;
     return s;
   }
@@ -170,17 +180,39 @@
     const W = 600, H = 360, cx = 300, cy = 172, rx = 232, ry = 104, hero = o.hero, seats = o.seats || {};
     const circ = ORDER.filter((p) => !o.active || o.active.includes(p)), n = circ.length, pt = (pos, k) => { const i = (circ.indexOf(pos) - circ.indexOf(hero) + n) % n, a = (90 + i * (360 / n)) * Math.PI / 180; return [cx + (rx + 6) * k * Math.cos(a) * 1.0, cy + (ry + 56) * k * Math.sin(a)]; };
     let g = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#0a1310" stroke="#1c2b24" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 14}" ry="${ry - 12}" fill="none" stroke="#12201a" stroke-width="1"/>`;
+    const seatR = {}; circ.forEach((p) => { const [sx, sy] = pt(p, 1); seatR[p] = [sx - 40, sy - 17, sx + 40, sy + 17]; });
+    const wide = Array.isArray(o.mid) && o.mid.length > 1;
+    const potTxt = (Array.isArray(o.mid) ? o.mid[o.mid.length - 1] : o.mid), potLen = potTxt && potTxt.textContent ? potTxt.textContent.length : 8, potHalf = (48 + potLen * 17) / 2 + 8;
+    const fixed = [wide ? [150, 92, 450, 172] : [cx - potHalf, 100, cx + potHalf, 152]];
+    if (o.cards) fixed.push([255, 214, 345, 318]);
+    if (circ.includes('BTN')) { const [bx0, by0] = pt('BTN', 1); fixed.push([bx0 - 62, by0 - 11, bx0 - 38, by0 + 11]); }
+    const placed = [], hit = (a, b) => !(a[2] + 4 <= b[0] || a[0] - 4 >= b[2] || a[3] + 4 <= b[1] || a[1] - 4 >= b[3]);
+    const onFelt = (bx, by) => ((bx - cx) / (rx - 14)) ** 2 + ((by - 6 - cy) / (ry - 8)) ** 2 <= 1;
+    const rs0 = chipRects;
+    function placeChip(pos, val) {
+      const d = chipDims(val), [x, y] = pt(pos, 1), hero0 = pos === hero, out = x > cx, cands = [];
+      const dirs = Math.abs(x - cx) > 100 ? (out ? [false, true] : [true, false]) : [false, true];
+      const [ax, ay] = hero0 ? [x + 92, y - 82] : pt(pos, 0.62);
+      for (let gx = 70; gx <= 530; gx += 10) for (let gy = 50; gy <= 300; gy += 8) for (const l of dirs) cands.push([gx, gy, l, Math.hypot(gx - ax, gy - ay)]);
+      cands.sort((p, q) => p[3] - q[3]);
+      let best = null, bs = 1e9;
+      for (const [bx, by, l, dist] of cands) {
+        const rs = chipRects(bx, by, d, l); let sc = dist / 400;
+        if (!onFelt(bx, by)) sc += 50;
+        { const lr = rs0(bx, by, d, l)[1]; if (!onFelt((lr[0] + lr[2]) / 2, (lr[1] + lr[3]) / 2)) sc += 6; }
+        for (const r of rs) { if (r[0] < 4 || r[2] > W - 4 || r[1] < 4 || r[3] > H - 4) sc += 100; for (const p of circ) if (hit(r, seatR[p])) sc += 20; for (const f of fixed) if (hit(r, f)) sc += 20; for (const q of placed) if (hit(r, q)) sc += 20; }
+        if (sc < bs) { bs = sc; best = [bx, by, l, rs]; if (sc < 1) break; }
+      }
+      placed.push(...best[3]);
+      return chipStack(best[0], best[1], val, best[2]);
+    }
     for (const pos of circ) {
       const st = pos === hero ? 'hero' : (seats[pos] && seats[pos].st) || 'idle', [x, y] = pt(pos, 1);
       const sty = { hero: ['#0f2a1e', '#3ddc97', '#3ddc97'], villain: ['#1b1c22', '#b4b8c6', '#e3e6f0'], fold: ['#0c0c0f', '#1d1d23', '#4a4a53'], idle: ['#15151a', '#2a2a32', '#b4b4bd'] }[st];
       g += `<g transform="translate(${x},${y})"><rect x="-37" y="-14" width="74" height="28" rx="14" fill="${sty[0]}" stroke="${sty[1]}" stroke-width="1.4"/><text y="4.5" text-anchor="middle" font-size="12.5" font-weight="650" fill="${sty[2]}" font-family="Inter,system-ui,sans-serif">${pos}</text></g>`;
-      const chip = seats[pos] && seats[pos].chip;
-      if (chip) { let [bx, by] = pos === hero ? [pt(pos, 1)[0] + 128, pt(pos, 1)[1] - 34] : pt(pos, 0.62);
-        let left = false;
-        if (pos !== hero && y < cy - 20) { bx = x + (x > cx ? 22 : -22); left = x > cx; by = y - 34; if (by < 26) { bx = x + 70; by = y + 18; } }
-        g += chipStack(bx, by, chip, left); }
       if (pos === 'BTN') { g += `<g transform="translate(${x - 50},${y})"><circle r="9" fill="#ececf0"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000">D</text></g>`; }
     }
+    for (const pos of circ) { const chip = seats[pos] && seats[pos].chip; if (chip) g += placeChip(pos, chip); }
     const root = el('div', { class: 'table' });
     root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mesa">${g}</svg>`;
     if (o.mid) root.append(el('div', { class: 'mid' }, o.mid));
