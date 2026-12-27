@@ -149,10 +149,10 @@
       const sc = SCS[cur], st = rangeStats(sc), L = RG.scLabels(sc);
       vw.show(sc, null); tw.replaceChildren(scTable(sc));
       noteEl.replaceChildren(modeNote() ? el('div', { class: 'note' }, modeNote()) : '');
-      info.replaceChildren(el('p', { class: 'small mute', style: { margin: '10px 0' } }, RG.scDesc(sc)),
+      info.replaceChildren(...[el('p', { class: 'small mute', style: { margin: '10px 0' } }, RG.scDesc(sc)),
         el('div', { class: 'kpis' }, el('div', { class: 'kpi' }, el('b', { style: { color: 'var(--raise)' } }, (st.raise * 100).toFixed(1) + '%'), el('span', {}, L[2])), L[1] ? el('div', { class: 'kpi' }, el('b', { style: { color: 'var(--call)' } }, (st.call * 100).toFixed(1) + '%'), el('span', {}, L[1])) : null),
         callPrice(sc) ? el('div', { class: 'small mute', style: { marginTop: '10px' } }, el('b', {}, 'Preço do call: '), `${bb(callPrice(sc).cost)}bb para ganhar ${bb(callPrice(sc).pot)}bb, ou seja, ${Math.round(callPrice(sc).req * 100)}% de equity mínima.`) : null,
-        COND(sc) ? el('div', { class: 'tiny dim', style: { marginTop: '6px' } }, sc.type === 'vs3bet' ? 'Percentual sobre as mãos com que você abre.' : 'Percentual sobre suas mãos de 3-bet.') : null);
+        COND(sc) ? el('div', { class: 'tiny dim', style: { marginTop: '6px' } }, sc.type === 'vs3bet' ? 'Percentual sobre as mãos com que você abre.' : 'Percentual sobre suas mãos de 3-bet.') : null].filter(Boolean));
     }
     body.append(el('div', { class: 'split wide-r' }, el('div', {}, el('div', { class: 'field' }, el('label', {}, 'Cenário'), sel), modeSel(draw), noteEl, tw, info), vw.el));
     draw();

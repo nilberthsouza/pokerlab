@@ -151,7 +151,7 @@
 
   /* ---------- mesa 6-max em SVG ---------- */
   /* ficha: pilha de discos (cor e altura pelo valor) + valor em destaque */
-  function chipStack(x, y, val) {
+  function chipStack(x, y, val, left) {
     const amt = parseFloat(String(val).replace(',', '.')) || 0, txt = String(val).replace('bb', '').replace('.', ',');
     const tier = amt < 1 ? ['#e6e8ee', '#9aa0b0', '#3a3f4d'] : amt < 5 ? ['#e0483f', '#9c2a24', '#ffffff'] : amt < 15 ? ['#2f9d63', '#1c6a41', '#ffffff'] : ['#23232b', '#0d0d11', '#e9b44c'];
     const n = amt < 1 ? 1 : amt < 3 ? 2 : amt < 9 ? 3 : amt < 15 ? 4 : 5, rx = 13, ry = 5.2, h = 3.6;
@@ -162,7 +162,7 @@
       s += `<ellipse cx="0" cy="${cy}" rx="${rx - 3.4}" ry="${ry - 1.5}" fill="none" stroke="${tier[2]}" stroke-width="1.1" stroke-dasharray="3 2.6" opacity=".85"/>`;
     }
     const lx = rx + 9, w = 14 + txt.length * 9.2 + 17;
-    s += `<g transform="translate(${lx},${-n * h / 2 + 2})"><rect x="0" y="-12" width="${w}" height="24" rx="7" fill="#08080a" stroke="#4a4a56" stroke-width="1"/><text x="9" y="5.5" font-size="15" font-weight="750" fill="#fff" font-family="ui-monospace,Consolas,monospace" style="font-variant-numeric:tabular-nums">${txt}</text><text x="${9 + txt.length * 9.2 + 2}" y="5.5" font-size="10.5" font-weight="600" fill="#9a9aa6" font-family="Inter,system-ui,sans-serif">bb</text></g></g>`;
+    s += `<g transform="translate(${left ? -lx - w : lx},${-n * h / 2 + 2})"><rect x="0" y="-12" width="${w}" height="24" rx="7" fill="#08080a" stroke="#4a4a56" stroke-width="1"/><text x="9" y="5.5" font-size="15" font-weight="750" fill="#fff" font-family="ui-monospace,Consolas,monospace" style="font-variant-numeric:tabular-nums">${txt}</text><text x="${9 + txt.length * 9.2 + 2}" y="5.5" font-size="10.5" font-weight="600" fill="#9a9aa6" font-family="Inter,system-ui,sans-serif">bb</text></g></g>`;
     return s;
   }
   const ORDER = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
@@ -175,8 +175,11 @@
       const sty = { hero: ['#0f2a1e', '#3ddc97', '#3ddc97'], villain: ['#1b1c22', '#b4b8c6', '#e3e6f0'], fold: ['#0c0c0f', '#1d1d23', '#4a4a53'], idle: ['#15151a', '#2a2a32', '#b4b4bd'] }[st];
       g += `<g transform="translate(${x},${y})"><rect x="-37" y="-14" width="74" height="28" rx="14" fill="${sty[0]}" stroke="${sty[1]}" stroke-width="1.4"/><text y="4.5" text-anchor="middle" font-size="12.5" font-weight="650" fill="${sty[2]}" font-family="Inter,system-ui,sans-serif">${pos}</text></g>`;
       const chip = seats[pos] && seats[pos].chip;
-      if (chip) { const [bx, by] = pos === hero ? [pt(pos, 1)[0] + 128, pt(pos, 1)[1] - 34] : pt(pos, 0.62); g += chipStack(bx, by, chip); }
-      if (pos === 'BTN') { const [dx, dy] = pt(pos, 0.8); g += `<g transform="translate(${dx + 70},${dy - 12})"><circle r="9" fill="#ececf0"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000">D</text></g>`; }
+      if (chip) { let [bx, by] = pos === hero ? [pt(pos, 1)[0] + 128, pt(pos, 1)[1] - 34] : pt(pos, 0.62);
+        let left = false;
+        if (pos !== hero && y < cy - 20) { bx = x + (x > cx ? 22 : -22); left = x > cx; by = y - 34; if (by < 26) { bx = x + 70; by = y + 18; } }
+        g += chipStack(bx, by, chip, left); }
+      if (pos === 'BTN') { g += `<g transform="translate(${x - 50},${y})"><circle r="9" fill="#ececf0"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000">D</text></g>`; }
     }
     const root = el('div', { class: 'table' });
     root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mesa">${g}</svg>`;
