@@ -18,11 +18,11 @@
     if (sc.type === 'rfi') { ORD.forEach((p, i) => { if (i < hi) fold(p); }); mid = '1.5bb'; }
     if (sc.type === 'vsopen') { const oi = ORD.indexOf(sc.opener); ORD.forEach((p, i) => { if (i < hi && i !== oi) fold(p); }); set(sc.opener, { st: 'villain', chip: '2.5' }); mid = sc.hero === 'BB' || sc.hero === 'SB' ? '4bb' : '4bb'; if (sc.opener === 'SB') set('SB', { chip: '3' }); }
     if (sc.type === 'vslimp') { const lim = RG.LIMPER[sc.hero], li = ORD.indexOf(lim); ORD.forEach((p, i) => { if (i < hi && i !== li) fold(p); }); set(lim, { st: 'villain', chip: '1' }); mid = '2.5bb'; }
-    if (sc.type === 'vs3bet') { const v = sc.hero === 'BB' ? 'SB' : 'BB'; ORD.forEach((p) => { if (p !== hero && p !== v) fold(p); }); seats.SB = v === 'SB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; seats.BB = v === 'BB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; if (hero === 'SB') seats.SB = {}; set(hero, { chip: '2.5' }); mid = '10.5bb'; }
-    if (sc.type === 'vs4bet') { const v = { BTN: 'CO', SB: 'BTN', BB: 'BTN' }[hero]; ORD.forEach((p) => { if (p !== hero && p !== v) fold(p); }); set(v, { st: 'villain', chip: '22' }); set(hero, { chip: '8' }); mid = '30bb'; }
+    if (sc.type === 'vs3bet') { const v = sc.hero === 'BB' ? 'SB' : 'BB'; ORD.forEach((p) => { if (p !== hero && p !== v) fold(p); }); seats.SB = v === 'SB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; seats.BB = v === 'BB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; if (hero === 'SB') seats.SB = {}; set(hero, { chip: hero === 'SB' ? '3' : '2.5' }); mid = '11bb'; }
+    if (sc.type === 'vs4bet') { const v = { BTN: 'CO', SB: 'BTN', BB: 'BTN' }[hero]; ORD.forEach((p) => { if (p !== hero && p !== v) { fold(p); if (seats[p]) delete seats[p].chip; } }); set(v, { st: 'villain', chip: '22' }); set(hero, { chip: '8' }); mid = (30 + ({ BTN: 1.5, SB: 1, BB: 0.5 }[hero] || 0)) + 'bb'; }
     if (hero !== 'SB' && hero !== 'BB' && !seats[hero]) seats[hero] = {};
     if (hero === 'SB' || hero === 'BB') { /* mantém blinds */ }
-    return table({ hero, seats, cards, active: RG.activeSeats(), mid: mid ? el('div', { class: 'potl' }, 'pote ' + mid) : null });
+    return table({ hero, seats, cards, active: RG.activeSeats(), mid: mid ? el('div', { class: 'potl' }, 'pote ' + mid.replace('.', ',')) : null });
   }
 
   function rangeStats(sc) {
@@ -67,13 +67,35 @@
     for (const k in rng) { const n = PK.comboCount(k) * rng[k]; tot += n; if (RG.rankPct[k] > RG.rankPct[key] || (k === key)) worse += k === key ? n / 2 : n; }
     return { v, eq: e ? e.eq : null, beat: tot ? worse / tot : null, pctRange: PK.rangePct(rng) };
   }
-  function reason(sc, key, f, st) {
+  /* preço do call em bb: quanto pagar, quanto já está no pote e a equity mínima (pot odds) */
+  function callPrice(sc) {
+    const h = sc.hero, posted = { BB: 1, SB: 0.5 }[h] || 0; let cost, pot;
+    if (sc.type === 'vsopen') { const open = sc.opener === 'SB' ? 3 : 2.5; cost = open - posted; pot = 1.5 + (sc.opener === 'SB' ? open - 0.5 : open); }
+    else if (sc.type === 'vslimp') { if (h === 'BB') return null; cost = 1 - posted; pot = 2.5; }
+    else if (sc.type === 'vs3bet') { const ho = h === 'SB' ? 3 : 2.5, v = h === 'SB' ? 'BB' : 'BB', dead = h === 'SB' ? 0 : 0.5; cost = 8 - ho; pot = ho + 8 + dead; }
+    else if (sc.type === 'vs4bet') { cost = 14; pot = 30 + ({ BTN: 1.5, SB: 1, BB: 0.5 }[h] || 0); }
+    else return null;
+    const total = pot + cost;
+    return { cost, pot, req: cost / total, oop: h === 'SB' || h === 'BB' || sc.type === 'vs3bet' && false };
+  }
+  const bb = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
+  function reason(sc, key, f, st, pr) {
     const best = ['raise', 'call', 'fold'].sort((x, y) => f[y] - f[x])[0], eq = st && st.eq != null ? Math.round(st.eq * 100) : null, rp = RG.rankPct[key];
     const L = RG.scLabels(sc), who = st ? st.v.name : 'o vilão';
     let t = '';
     if (best === 'fold') t = eq != null && eq < 44 ? `Só ${eq}% de equity contra o range do ${who}: continuar custa mais do que a mão rende, ainda mais sem posição ou iniciativa.` : `A equity até parece ok (${eq}%), mas a mão realiza mal: fora de posição, dominada por boa parte do range ou sem blockers. O equilíbrio é desistir.`;
     else if (best === 'call') t = `Mão forte demais para foldar e sem o perfil ideal para ${L[2].toLowerCase()}: pagar realiza a equity (${eq}%) e mantém blefes dele no jogo.`;
     else t = rp < 0.14 ? `${L[2]} por valor: a mão domina boa parte do range do ${who} (${eq}% de equity) e quer construir o pote.` : `${L[2]} como blefe ou semi-blefe: poucos combos dominam essa mão, ela tem jogabilidade ou blockers e pressiona o ${who} a foldar mãos melhores.`;
+    if (pr && st && st.eq != null) {
+      const cover = st.eq >= pr.req;
+      t += ` Pot odds: pagar ${bb(pr.cost)}bb para ganhar ${bb(pr.pot)}bb exige ${Math.round(pr.req * 100)}% de equity e a sua é ${Math.round(st.eq * 100)}% (${cover ? 'preço coberto' : 'preço não coberto'}).`;
+      if (best === 'fold' && cover) t += ' Mesmo assim a solução desiste: sem posição ou com mão dominada você realiza bem menos equity do que o número bruto mostra.';
+      else if (best === 'call' && !cover) t += ' Mesmo assim a solução paga: posição, implied odds e blockers compensam a diferença.';
+      else if (best === 'fold') t += ' Desistir é correto: o preço não compensa.';
+      else if (best === 'call') t += ' Pagar é correto: o preço compensa.';
+      else t += ' Aqui ' + L[2].toLowerCase() + ' rende mais que pagar: tira o preço do vilão e dá a iniciativa.';
+      if (['SB', 'BB'].includes(sc.hero) && best !== 'raise') t += ' Lembre que nos blinds você joga fora de posição e realiza só uma parte da equity.';
+    }
     if (Math.max(f.raise, f.call, f.fold) < 0.85) t += ' É mão de fronteira: a solução mistura ações.';
     return t;
   }
@@ -129,6 +151,7 @@
       noteEl.replaceChildren(modeNote() ? el('div', { class: 'note' }, modeNote()) : '');
       info.replaceChildren(el('p', { class: 'small mute', style: { margin: '10px 0' } }, RG.scDesc(sc)),
         el('div', { class: 'kpis' }, el('div', { class: 'kpi' }, el('b', { style: { color: 'var(--raise)' } }, (st.raise * 100).toFixed(1) + '%'), el('span', {}, L[2])), L[1] ? el('div', { class: 'kpi' }, el('b', { style: { color: 'var(--call)' } }, (st.call * 100).toFixed(1) + '%'), el('span', {}, L[1])) : null),
+        callPrice(sc) ? el('div', { class: 'small mute', style: { marginTop: '10px' } }, el('b', {}, 'Preço do call: '), `${bb(callPrice(sc).cost)}bb para ganhar ${bb(callPrice(sc).pot)}bb, ou seja, ${Math.round(callPrice(sc).req * 100)}% de equity mínima.`) : null,
         COND(sc) ? el('div', { class: 'tiny dim', style: { marginTop: '6px' } }, sc.type === 'vs3bet' ? 'Percentual sobre as mãos com que você abre.' : 'Percentual sobre suas mãos de 3-bet.') : null);
     }
     body.append(el('div', { class: 'split wide-r' }, el('div', {}, el('div', { class: 'field' }, el('label', {}, 'Cenário'), sel), modeSel(draw), noteEl, tw, info), vw.el));
@@ -189,15 +212,16 @@
       const st = vsStats(sc, key, cards);
       const title = kind === 'ok' ? 'Correto' : kind === 'mid' ? 'Aceitável (estratégia mista)' : 'Errado';
       const sub = kind === 'bad' ? `Você: ${nm[a]} · Solução: ${nm[best]} ${Math.round(f[best] * 100)}%` : `${nm[a]} aparece em ${Math.round(fr * 100)}% da solução`;
-      const metrics = [];
+      const pr = callPrice(sc), metrics = [];
       if (st && st.eq != null) metrics.push(el('div', { class: 'm' }, el('b', {}, Math.round(st.eq * 100) + '%'), el('span', {}, `equity de ${key} contra o range do ${st.v.name}`)));
       if (st && st.beat != null) metrics.push(el('div', { class: 'm' }, el('b', {}, Math.round(st.beat * 100) + '%'), el('span', {}, 'do range dele é pior que a sua mão')));
       if (st) metrics.push(el('div', { class: 'm' }, el('b', {}, st.pctRange.toFixed(0) + '%'), el('span', {}, 'das mãos entram no range dele')));
+      if (pr) metrics.splice(1, 0, el('div', { class: 'm' }, el('b', { style: { color: st && st.eq != null ? (st.eq >= pr.req ? 'var(--v-ok)' : 'var(--v-bad)') : '' } }, Math.round(pr.req * 100) + '%'), el('span', {}, `equity mínima para pagar ${bb(pr.cost)}bb e ganhar ${bb(pr.pot)}bb`)));
       metrics.push(el('div', { class: 'm' }, el('b', {}, Math.round(RG.rankPct[key] * 100) + '%'), el('span', {}, 'é o top da força geral da mão')));
       resEl.replaceChildren(el('div', { class: 'rc ' + kind },
         el('div', { class: 'rc-h' }, UI.glyph(kind, 'vb'), el('div', { class: 'rc-t' }, el('b', {}, title + '  ', el('span', { class: 'mono', style: { color: 'var(--text)' } }, key)), el('span', {}, sub)), el('button', { class: 'btn light', onclick: next }, 'Próxima', el('span', { class: 'kbd' }, 'Enter'))),
         el('div', { class: 'rc-b' }, UI.freqBar([{ key: 'raise', label: L[2], f: f.raise, color: C.raise }, { key: 'call', label: L[1] || '', f: f.call, color: C.call }, { key: 'fold', label: 'Fold', f: f.fold, color: C.fold }], a)),
-        el('div', { class: 'why' }, metrics), el('div', { class: 'rc-note' }, el('b', {}, 'Por quê: '), reason(sc, key, f, st), st ? el('div', { style: { marginTop: '8px' } }, el('button', { class: 'btn sm', onclick: () => { vw.setView('vil'); vwBox.scrollIntoView({ block: 'nearest' }); } }, 'Ver o range dele ao lado')) : null)));
+        el('div', { class: 'why' }, metrics), el('div', { class: 'rc-note' }, el('b', {}, 'Por quê: '), reason(sc, key, f, st, pr), st ? el('div', { style: { marginTop: '8px' } }, el('button', { class: 'btn sm', onclick: () => { vw.setView('vil'); vwBox.scrollIntoView({ block: 'nearest' }); } }, 'Ver o range dele ao lado')) : null)));
       vw.show(sc, key); vwBox.style.display = ''; placeEl.style.display = 'none';
     }
     body.append(el('div', { class: 'split t42' },

@@ -150,6 +150,21 @@
   const daily = () => { const d = store.get('daily', {}); return d.d === today() ? d : { d: today() }; };
 
   /* ---------- mesa 6-max em SVG ---------- */
+  /* ficha: pilha de discos (cor e altura pelo valor) + valor em destaque */
+  function chipStack(x, y, val) {
+    const amt = parseFloat(String(val).replace(',', '.')) || 0, txt = String(val).replace('bb', '').replace('.', ',');
+    const tier = amt < 1 ? ['#e6e8ee', '#9aa0b0', '#3a3f4d'] : amt < 5 ? ['#e0483f', '#9c2a24', '#ffffff'] : amt < 15 ? ['#2f9d63', '#1c6a41', '#ffffff'] : ['#23232b', '#0d0d11', '#e9b44c'];
+    const n = amt < 1 ? 1 : amt < 3 ? 2 : amt < 9 ? 3 : amt < 15 ? 4 : 5, rx = 13, ry = 5.2, h = 3.6;
+    let s = `<g transform="translate(${x},${y}) scale(1.55)"><ellipse cx="0" cy="${ry + 2}" rx="${rx + 2}" ry="${ry + 1}" fill="#000" opacity=".35"/>`;
+    for (let i = 0; i < n; i++) {
+      const cy = -i * h;
+      s += `<path d="M${-rx} ${cy} v${h} a${rx} ${ry} 0 0 0 ${2 * rx} 0 v${-h}z" fill="${tier[1]}"/><ellipse cx="0" cy="${cy}" rx="${rx}" ry="${ry}" fill="${tier[0]}"/>`;
+      s += `<ellipse cx="0" cy="${cy}" rx="${rx - 3.4}" ry="${ry - 1.5}" fill="none" stroke="${tier[2]}" stroke-width="1.1" stroke-dasharray="3 2.6" opacity=".85"/>`;
+    }
+    const lx = rx + 9, w = 14 + txt.length * 9.2 + 17;
+    s += `<g transform="translate(${lx},${-n * h / 2 + 2})"><rect x="0" y="-12" width="${w}" height="24" rx="7" fill="#08080a" stroke="#4a4a56" stroke-width="1"/><text x="9" y="5.5" font-size="15" font-weight="750" fill="#fff" font-family="ui-monospace,Consolas,monospace" style="font-variant-numeric:tabular-nums">${txt}</text><text x="${9 + txt.length * 9.2 + 2}" y="5.5" font-size="10.5" font-weight="600" fill="#9a9aa6" font-family="Inter,system-ui,sans-serif">bb</text></g></g>`;
+    return s;
+  }
   const ORDER = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
   function table(o) {
     const W = 600, H = 360, cx = 300, cy = 172, rx = 232, ry = 104, hero = o.hero, seats = o.seats || {};
@@ -160,7 +175,7 @@
       const sty = { hero: ['#0f2a1e', '#3ddc97', '#3ddc97'], villain: ['#1b1c22', '#b4b8c6', '#e3e6f0'], fold: ['#0c0c0f', '#1d1d23', '#4a4a53'], idle: ['#15151a', '#2a2a32', '#b4b4bd'] }[st];
       g += `<g transform="translate(${x},${y})"><rect x="-37" y="-14" width="74" height="28" rx="14" fill="${sty[0]}" stroke="${sty[1]}" stroke-width="1.4"/><text y="4.5" text-anchor="middle" font-size="12.5" font-weight="650" fill="${sty[2]}" font-family="Inter,system-ui,sans-serif">${pos}</text></g>`;
       const chip = seats[pos] && seats[pos].chip;
-      if (chip) { const [bx, by] = pos === hero ? [pt(pos, 1)[0] + 84, pt(pos, 1)[1] - 40] : pt(pos, 0.6); g += `<g transform="translate(${bx},${by})"><rect x="-27" y="-11" width="54" height="22" rx="11" fill="#1a1508" stroke="#e9b44c" stroke-width="1.2"/><text y="4" text-anchor="middle" font-size="11.5" font-weight="650" fill="#e9b44c" font-family="ui-monospace,Consolas,monospace">${chip}</text></g>`; }
+      if (chip) { const [bx, by] = pos === hero ? [pt(pos, 1)[0] + 128, pt(pos, 1)[1] - 34] : pt(pos, 0.62); g += chipStack(bx, by, chip); }
       if (pos === 'BTN') { const [dx, dy] = pt(pos, 0.8); g += `<g transform="translate(${dx + 70},${dy - 12})"><circle r="9" fill="#ececf0"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000">D</text></g>`; }
     }
     const root = el('div', { class: 'table' });
