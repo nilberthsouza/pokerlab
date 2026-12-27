@@ -72,32 +72,32 @@
         qEl.replaceChildren(el('div', { class: 'small', style: { marginBottom: '8px' } }, el('span', { class: 'tag g' }, sp.street), el('b', {}, sp.prof.name)),
           table({ hero: 'BTN', active: RG.activeSeats(), seats: { UTG: { st: 'fold' }, HJ: { st: 'fold' }, CO: { st: 'fold' }, SB: { st: 'fold' }, BB: { st: 'villain', chip: sp.B + 'bb' } }, cards: sp.hero, mid: [el('div', {}, cardsEl(sp.board, true)), el('div', { class: 'potl' }, 'pote ' + sp.P + 'bb')] }),
           el('p', { class: 'small mute', style: { margin: '12px 0 0' } }, `Você paga ${sp.B}bb para ganhar ${(sp.P + sp.B).toFixed(1)}bb.`),
-          el('div', { class: 'abar' }, el('button', { class: 'abtn fold', onclick: () => ans('fold') }, 'Fold', el('kbd', {}, 'F')), el('button', { class: 'abtn call', onclick: () => ans('call') }, 'Call', el('kbd', {}, 'C'))));
+          el('div', { class: 'abar', id: 'abar' }, el('button', { class: 'abtn fold', 'data-a': 'fold', onclick: () => ans('fold') }, 'Fold', el('kbd', {}, 'F')), el('button', { class: 'abtn call', 'data-a': 'call', onclick: () => ans('call') }, 'Call', el('kbd', {}, 'C'))), fb);
       }, 20);
     }
     function ans(a) {
       if (answered) return; answered = true; const s = sp, margin = Math.abs(s.eq - s.req) < 0.03;
-      const should = s.eq > s.req ? 'call' : 'fold', ok = a === should || margin;
+      const should = s.eq > s.req ? 'call' : 'fold', exact = a === should;
+      const kind = exact ? 'ok' : margin ? 'mid' : 'bad', ok = kind !== 'bad';
       stats.t++; if (ok) stats.c++; store.set('spot_stats', stats); track('spots'); showStat();
-      const evc = s.eq * (s.P + s.B) - (1 - s.eq) * s.B;
-      fb.replaceChildren(el('div', { class: 'fb ' + (ok ? 'ok' : 'bad') },
-        el('div', { class: 'v' }, ok ? (a === should ? 'Correto' : 'Na margem (as duas ações servem)') : `O correto era ${should === 'call' ? 'Call' : 'Fold'}`),
-        el('table', { class: 't', style: { marginTop: '8px' } },
-          el('tr', {}, el('th', {}, 'Sua equity vs. range que aposta'), el('td', {}, el('b', {}, pct(s.eq)))),
-          el('tr', {}, el('th', {}, 'Equity necessária'), el('td', {}, pct(s.req))),
-          el('tr', {}, el('th', {}, 'EV do call'), el('td', { style: { color: evc >= 0 ? 'var(--accent)' : '#ff7378' } }, (evc >= 0 ? '+' : '') + evc.toFixed(1) + 'bb')),
-          el('tr', {}, el('th', {}, 'Equity vs. range inteira dele'), el('td', {}, s.eqFull != null ? pct(s.eqFull) + ' (ele não aposta tudo!)' : '–')),
-          el('tr', {}, el('th', {}, 'Range de aposta'), el('td', {}, `${s.br.nV} combos de valor + ${s.br.nB} blefes`))),
-        el('div', { class: 'small', style: { marginTop: '8px' }, html: s.prof.tip }),
-        el('div', { style: { marginTop: '10px' } }, el('button', { class: 'btn primary', onclick: next }, 'Próximo spot'))));
+      UI.markActions(qEl.querySelector('#abar'), a, should, kind);
+      const evc = s.eq * (s.P + s.B) - (1 - s.eq) * s.B, nm = { call: 'Call', fold: 'Fold' };
+      const title = kind === 'ok' ? 'Correto' : kind === 'mid' ? 'Na margem (as duas ações servem)' : 'Errado';
+      const sub = kind === 'bad' ? `Você: ${nm[a]} · Correto: ${nm[should]}` : `Equity ${pct(s.eq)} contra ${pct(s.req)} necessários`;
+      const m = (v, l, col) => el('div', { class: 'm' }, el('b', col ? { style: { color: col } } : {}, v), el('span', {}, l));
+      fb.replaceChildren(el('div', { class: 'rc ' + kind },
+        el('div', { class: 'rc-h' }, UI.glyph(kind, 'vb'), el('div', { class: 'rc-t' }, el('b', {}, title), el('span', {}, sub)), el('button', { class: 'btn light', onclick: next }, 'Próximo', el('span', { class: 'kbd' }, 'Enter'))),
+        el('div', { class: 'why', style: { borderTop: 0, background: 'none' } }, m(pct(s.eq), 'sua equity contra o range que aposta'), m(pct(s.req), 'equity necessária para pagar'), m((evc >= 0 ? '+' : '') + evc.toFixed(1) + 'bb', 'EV do call', evc >= 0 ? 'var(--v-ok)' : 'var(--v-bad)'), m(s.eqFull != null ? pct(s.eqFull) : '–', 'equity contra o range inteiro dele (ele não aposta tudo)')),
+        el('div', { class: 'rc-note' }, el('b', {}, 'Range de aposta: '), `${s.br.nV} combos de valor e ${s.br.nB} de blefe. `, el('span', { html: s.prof.tip }))));
+      const hk = (() => { const a = s.hero[0] >> 2, b = s.hero[1] >> 2; if (a === b) return PK.RK[a] + PK.RK[a]; return PK.RK[Math.max(a, b)] + PK.RK[Math.min(a, b)] + ((s.hero[0] & 3) === (s.hero[1] & 3) ? 's' : 'o'); })();
       const cnt = {}; s.vc.forEach((c) => { const k = c.key; (cnt[k] || (cnt[k] = { V: 0, B: 0 }))[c.tag]++; });
-      grid.update((k) => { const c = cnt[k], n = PK.comboCount(k); return c ? { segs: [[C.raise, c.V / n], [C.fold, c.B / n]], title: `${k}: ${c.V} valor, ${c.B} blefe` } : { segs: [] }; });
+      grid.update((k) => { const c = cnt[k], n = PK.comboCount(k); return c ? { segs: [[C.raise, c.V / n], [C.fold, c.B / n]], title: `${k}: ${c.V} valor, ${c.B} blefe`, hl: k === hk } : { segs: [], hl: k === hk }; });
       gw.replaceChildren(el('div', {}, el('h2', {}, 'Range com que ele aposta'), UI.legend([[C.raise, 'Valor'], [C.fold, 'Blefe / semi-blefe']]), grid.el));
     }
     const key = (e) => { if (!document.body.contains(qEl)) { removeEventListener('keydown', key); return; } if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (!answered && sp) { if (e.key === 'f') ans('fold'); else if (e.key === 'c') ans('call'); } else if (e.key === 'Enter' && answered) next(); };
     addEventListener('keydown', key);
     root.replaceChildren(ph('Decisões', 'Pague ou desista contra o range com que cada amigo aposta. A equity é contra o range de aposta estimado, não contra todas as mãos dele. É estimativa, não solver.'),
-      el('div', { class: 'split t42' }, el('div', {}, el('div', { class: 'field' }, el('label', {}, 'Vilão'), profSel), el('div', { class: 'inl' }, stBox, hardBox), stat, qEl), el('div', {}, fb, gw)));
+      el('div', { class: 'split t42' }, el('div', {}, el('div', { class: 'field' }, el('label', {}, 'Vilão'), profSel), el('div', { class: 'inl' }, stBox, hardBox), stat, qEl), gw));
     showStat(); next();
   }
   APP.tabs.push({ id: 'spots', label: 'Decisões', mount });

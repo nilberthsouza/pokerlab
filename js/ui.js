@@ -1,6 +1,6 @@
 /* helpers de interface */
 (function (G) {
-  const C = { fold: '#3b82c4', call: '#3fb67a', raise: '#e5484d', allin: '#8a1c2b', check: '#3fb67a', empty: '#17171a', value: '#e5484d', bluff: '#3b82c4' };
+  const C = { fold: '#3b82c4', call: '#3fb67a', raise: '#e8573f', allin: '#8f2a1f', check: '#3fb67a', empty: '#17171a', value: '#e8573f', bluff: '#3b82c4', villain: '#b4b8c6' };
   function el(tag, props, ...kids) {
     const e = document.createElement(tag);
     for (const k in props || {}) {
@@ -95,6 +95,31 @@
     draw();
     return { el: el('div', {}, slotsEl, deckEl), state, set(arr) { arr.forEach((v, i) => (state[i] = v)); draw(); onChange && onChange(state); }, clear() { state.fill(-1); active = 0; draw(); onChange && onChange(state); } };
   }
+
+  /* ---------- veredito ---------- */
+  const GLY = { ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', bad: '<path d="M6 6l12 12M18 6L6 18"/>', mid: '<path d="M5 9.5c2-2 4-2 7 0s5 2 7 0M5 15.5c2-2 4-2 7 0s5 2 7 0"/>' };
+  const glyph = (k, cls) => { const s = document.createElement('span'); s.className = cls + ' ' + k; s.innerHTML = `<svg viewBox="0 0 24 24">${GLY[k]}</svg>`; return s; };
+  /* marca os botões de ação: escolhido (ring + selo), melhor ("melhor"), resto apagado */
+  function markActions(bar, chosen, best, kind) {
+    bar.querySelectorAll('.abtn').forEach((b) => {
+      const a = b.dataset.a; b.disabled = true;
+      if (a === chosen) { b.classList.add('chosen'); b.append(glyph(kind, 'pin')); }
+      else if (a === best && kind === 'bad') { b.append(el('span', { class: 'best' }, 'melhor')); }
+      else b.classList.add('dimmed');
+    });
+  }
+  /* barra de frequências com marcador do que você escolheu */
+  function freqBar(items, chosen) {
+    const bar = el('div', { class: 'fbar' }), mk = el('div', { class: 'fmk' }); let acc = 0, has = false;
+    for (const it of items) {
+      if (it.f < 0.005) continue;
+      bar.append(el('div', { style: { width: it.f * 100 + '%', background: it.color } }, it.f > 0.12 ? `${it.label} ${Math.round(it.f * 100)}%` : Math.round(it.f * 100) + '%'));
+      if (it.key === chosen) { mk.append(el('i', { style: { left: (acc + it.f / 2) * 100 + '%' } }, 'você')); has = true; }
+      acc += it.f;
+    }
+    if (!has) { const it = items.find((x) => x.key === chosen); mk.append(el('i', { class: 'none' }, `você escolheu ${it ? it.label : chosen}: 0% na solução`)); }
+    return el('div', {}, bar, mk);
+  }
   const store = {
     get(k, d) { try { const v = localStorage.getItem('pl_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('pl_' + k, JSON.stringify(v)); } catch (e) {} },
@@ -132,11 +157,11 @@
     let g = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#0a1310" stroke="#1c2b24" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 14}" ry="${ry - 12}" fill="none" stroke="#12201a" stroke-width="1"/>`;
     for (const pos of circ) {
       const st = pos === hero ? 'hero' : (seats[pos] && seats[pos].st) || 'idle', [x, y] = pt(pos, 1);
-      const sty = { hero: ['#0f2a1e', '#3ddc97', '#3ddc97'], villain: ['#2a1215', '#e04f56', '#ff9a9e'], fold: ['#0c0c0f', '#1d1d23', '#4a4a53'], idle: ['#15151a', '#2a2a32', '#b4b4bd'] }[st];
+      const sty = { hero: ['#0f2a1e', '#3ddc97', '#3ddc97'], villain: ['#1b1c22', '#b4b8c6', '#e3e6f0'], fold: ['#0c0c0f', '#1d1d23', '#4a4a53'], idle: ['#15151a', '#2a2a32', '#b4b4bd'] }[st];
       g += `<g transform="translate(${x},${y})"><rect x="-37" y="-14" width="74" height="28" rx="14" fill="${sty[0]}" stroke="${sty[1]}" stroke-width="1.4"/><text y="4.5" text-anchor="middle" font-size="12.5" font-weight="650" fill="${sty[2]}" font-family="Inter,system-ui,sans-serif">${pos}</text></g>`;
       const chip = seats[pos] && seats[pos].chip;
       if (chip) { const [bx, by] = pos === hero ? [pt(pos, 1)[0] + 84, pt(pos, 1)[1] - 40] : pt(pos, 0.6); g += `<g transform="translate(${bx},${by})"><rect x="-27" y="-11" width="54" height="22" rx="11" fill="#1a1508" stroke="#e9b44c" stroke-width="1.2"/><text y="4" text-anchor="middle" font-size="11.5" font-weight="650" fill="#e9b44c" font-family="ui-monospace,Consolas,monospace">${chip}</text></g>`; }
-      if (pos === 'BTN') { const [dx, dy] = pt(pos, 0.8); g += `<g transform="translate(${dx + 54},${dy - 6})"><circle r="9" fill="#ececf0"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000">D</text></g>`; }
+      if (pos === 'BTN') { const [dx, dy] = pt(pos, 0.8); g += `<g transform="translate(${dx + 70},${dy - 12})"><circle r="9" fill="#ececf0"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000">D</text></g>`; }
     }
     const root = el('div', { class: 'table' });
     root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mesa">${g}</svg>`;
@@ -144,6 +169,6 @@
     if (o.cards) root.append(el('div', { class: 'hc' }, o.cards.map((c) => cardEl(c))));
     return root;
   }
-  G.UI = { ICONS, icon, ph, track, daily, table,  C, el, cardEl, cardsEl, cardText, makeGrid, legend, cardPicker, store, pct, rnd, pick };
+  G.UI = { glyph, markActions, freqBar, ICONS, icon, ph, track, daily, table,  C, el, cardEl, cardsEl, cardText, makeGrid, legend, cardPicker, store, pct, rnd, pick };
   G.APP = { tabs: [] };
 })(window);
