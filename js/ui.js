@@ -177,14 +177,15 @@
   }
   const ORDER = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
   function table(o) {
-    const W = 600, H = 360, cx = 300, cy = 172, rx = 232, ry = 104, hero = o.hero, seats = o.seats || {};
-    const circ = ORDER.filter((p) => !o.active || o.active.includes(p)), n = circ.length, pt = (pos, k) => { const i = (circ.indexOf(pos) - circ.indexOf(hero) + n) % n, a = (90 + i * (360 / n)) * Math.PI / 180; return [cx + (rx + 6) * k * Math.cos(a) * 1.0, cy + (ry + 56) * k * Math.sin(a)]; };
+    const W = 600, H = 420, cx = 300, cy = 200, rx = 240, ry = 140, hero = o.hero, seats = o.seats || {};
+    const circ = ORDER.filter((p) => !o.active || o.active.includes(p)), n = circ.length, pt = (pos, k) => { const i = (circ.indexOf(pos) - circ.indexOf(hero) + n) % n, a = (90 + i * (360 / n)) * Math.PI / 180; return [cx + (rx + 6) * k * Math.cos(a) * 1.0, cy + (ry + 40) * k * Math.sin(a)]; };
     let g = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#0a1310" stroke="#1c2b24" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 14}" ry="${ry - 12}" fill="none" stroke="#12201a" stroke-width="1"/>`;
     const seatR = {}; circ.forEach((p) => { const [sx, sy] = pt(p, 1); seatR[p] = [sx - 40, sy - 17, sx + 40, sy + 17]; });
     const wide = Array.isArray(o.mid) && o.mid.length > 1;
+    const bn = wide && o.mid[0] && o.mid[0].childElementCount ? o.mid[0].childElementCount : 3, bw = Math.max(bn * 49, 130) / 2 + 12;
     const potTxt = (Array.isArray(o.mid) ? o.mid[o.mid.length - 1] : o.mid), potLen = potTxt && potTxt.textContent ? potTxt.textContent.length : 8, potHalf = (48 + potLen * 17) / 2 + 8;
-    const fixed = [wide ? [150, 92, 450, 172] : [cx - potHalf, 100, cx + potHalf, 152]];
-    if (o.cards) fixed.push([255, 214, 345, 318]);
+    const fixed = [wide ? [cx - bw, 112, cx + bw, 232] : [cx - potHalf, 122, cx + potHalf, 178]];
+    if (o.cards) fixed.push([255, 268, 345, 358]);
     if (circ.includes('BTN')) { const [bx0, by0] = pt('BTN', 1); fixed.push([bx0 - 62, by0 - 11, bx0 - 38, by0 + 11]); }
     const placed = [], hit = (a, b) => !(a[2] + 4 <= b[0] || a[0] - 4 >= b[2] || a[3] + 4 <= b[1] || a[1] - 4 >= b[3]);
     const onFelt = (bx, by) => ((bx - cx) / (rx - 14)) ** 2 + ((by - 6 - cy) / (ry - 8)) ** 2 <= 1;
@@ -192,16 +193,16 @@
     function placeChip(pos, val) {
       const d = chipDims(val), [x, y] = pt(pos, 1), hero0 = pos === hero, out = x > cx, cands = [];
       const dirs = Math.abs(x - cx) > 100 ? (out ? [false, true] : [true, false]) : [false, true];
-      const [ax, ay] = hero0 ? [x + 92, y - 82] : pt(pos, 0.62);
-      for (let gx = 70; gx <= 530; gx += 10) for (let gy = 50; gy <= 300; gy += 8) for (const l of dirs) cands.push([gx, gy, l, Math.hypot(gx - ax, gy - ay)]);
+      const [ax, ay] = hero0 ? (o.cards ? [x + 78, y - 40] : [x + 6, y - 52]) : pt(pos, 0.72);
+      for (let gx = 70; gx <= 530; gx += 10) for (let gy = 40; gy <= 380; gy += 8) for (const l of dirs) cands.push([gx, gy, l, Math.hypot(gx - ax, gy - ay)]);
       cands.sort((p, q) => p[3] - q[3]);
       let best = null, bs = 1e9;
       for (const [bx, by, l, dist] of cands) {
-        const rs = chipRects(bx, by, d, l); let sc = dist / 400;
+        const rs = chipRects(bx, by, d, l); let sc = dist / 250;
         if (!onFelt(bx, by)) sc += 50;
         { const lr = rs0(bx, by, d, l)[1]; if (!onFelt((lr[0] + lr[2]) / 2, (lr[1] + lr[3]) / 2)) sc += 6; }
         for (const r of rs) { if (r[0] < 4 || r[2] > W - 4 || r[1] < 4 || r[3] > H - 4) sc += 100; for (const p of circ) if (hit(r, seatR[p])) sc += 20; for (const f of fixed) if (hit(r, f)) sc += 20; for (const q of placed) if (hit(r, q)) sc += 20; }
-        if (sc < bs) { bs = sc; best = [bx, by, l, rs]; if (sc < 1) break; }
+        if (sc < bs) { bs = sc; best = [bx, by, l, rs]; if (sc < 0.6) break; }
       }
       placed.push(...best[3]);
       return chipStack(best[0], best[1], val, best[2]);
@@ -215,7 +216,7 @@
     for (const pos of circ) { const chip = seats[pos] && seats[pos].chip; if (chip) g += placeChip(pos, chip); }
     const root = el('div', { class: 'table' });
     root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mesa">${g}</svg>`;
-    if (o.mid) root.append(el('div', { class: 'mid' }, o.mid));
+    if (o.mid) root.append(el('div', { class: 'mid' + (wide ? ' w' : '') }, o.mid));
     if (o.cards) root.append(el('div', { class: 'hc' }, o.cards.map((c) => cardEl(c))));
     return root;
   }
