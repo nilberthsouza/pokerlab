@@ -176,8 +176,15 @@
         el('button', { class: 'btn ghost sm', style: { alignSelf: 'center' }, onclick: () => { if (confirm('Zerar estatísticas?')) { Object.assign(stats, { t: 0, c: 0, streak: 0, best: 0, by: {} }); store.set('pre_stats', stats); showStats(); weak(); } } }, 'Zerar'));
     }
     function weak() {
-      const rows = Object.entries(stats.by).filter(([, v]) => v[1] >= 3).map(([k, v]) => [k, v[0] / v[1], v[1]]).sort((a, b) => a[1] - b[1]).slice(0, 5);
-      weakEl.replaceChildren(rows.length ? el('div', {}, el('h2', {}, 'Pontos fracos'), el('table', { class: 't' }, rows.map(([k, a, n]) => el('tr', {}, el('th', {}, k), el('td', { class: 'n' }, Math.round(a * 100) + '%'), el('td', { class: 'n dim' }, n + 'x'))))) : el('div', { class: 'dim small' }, 'Responda algumas mãos para ver seus pontos fracos.'));
+      const rows = Object.entries(stats.by).filter(([, v]) => v[1] >= 3).map(([k, v]) => [k, v[0], v[1]]).sort((a, b) => a[1] / a[2] - b[1] / b[2]).slice(0, 5);
+      const col = (p) => (p < 0.5 ? '#ff8aa6' : p < 0.75 ? '#f7cf6b' : '#6ff0e5');
+      weakEl.replaceChildren(rows.length ? el('div', {},
+        el('h2', {}, 'Pontos fracos'),
+        el('div', { class: 'dim small', style: { margin: '2px 0 8px', lineHeight: '1.45' } }, 'Os cenários em que você mais erra, do pior para o melhor. Só entram cenários com 3 ou mais respostas. Com poucas respostas a porcentagem oscila muito: um erro a mais muda bastante.'),
+        el('table', { class: 't' },
+          el('tr', { class: 'dim small' }, el('th', { style: { fontWeight: 500 } }, 'Cenário'), el('td', { class: 'n' }, 'Acertos'), el('td', { class: 'n' }, '%')),
+          rows.map(([k, h, n]) => el('tr', {}, el('th', {}, k), el('td', { class: 'n dim' }, h + ' de ' + n), el('td', { class: 'n', style: { color: col(h / n) } }, Math.round(h / n * 100) + '%')))))
+        : el('div', { class: 'dim small' }, 'Responda algumas mãos para ver seus pontos fracos.'));
     }
     const prim = (sc, k) => { const f = RG.freqs(sc, k); const m = Math.max(f.raise, f.call, f.fold); if (m < 0.85) return 'mix'; return f.raise === m ? 'r' : f.call === m ? 'c' : 'f'; };
     function borderline(sc, k) {
