@@ -20,29 +20,29 @@
   /* Enfrentando open: [hero][opener] = {three, call}. 3bet tem prioridade; resto da frequência vai pro call. */
   const VS_OPEN = {
     HJ: {
-      UTG: { three: 'QQ+,AKs,AKo', call: '77-JJ,AQs,AJs,KQs,JTs:0.5,AQo:0.3' },
+      UTG: { three: 'QQ+,AKs,AKo,JJ:0.3,AQs:0.3,A5s:0.6,A4s:0.3,KQs:0.2', call: '66-JJ,AQs,AJs,ATs:0.5,KQs,KJs:0.5,QJs:0.5,JTs,T9s:0.5,98s:0.3,AQo:0.5' },
     },
     CO: {
-      UTG: { three: 'QQ+,AKs,AKo,A5s:0.5', call: '77-JJ,AQs,AJs,KQs,QJs:0.5,JTs,T9s:0.5,AQo:0.5' },
-      HJ: { three: 'QQ+,AKs,AKo,A5s-A4s:0.5', call: '66-JJ,ATs+,KQs,KJs,QJs,JTs,T9s,98s:0.5,AQo:0.5' },
+      UTG: { three: 'QQ+,AKs,AKo,JJ:0.3,AQs:0.3,A5s:0.6,A4s:0.3,KQs:0.2', call: '55-JJ,AQs,AJs,ATs:0.6,KQs,KJs:0.6,QJs,JTs,T9s,98s:0.5,87s:0.3,AQo:0.6,KQo:0.2' },
+      HJ: { three: 'QQ+,AKs,AKo,JJ:0.4,AQs:0.4,A5s-A4s:0.6,KQs:0.3,AQo:0.2', call: '55-JJ,AQs,AJs,ATs,A9s:0.3,KQs,KJs,KTs:0.5,QJs,QTs:0.5,JTs,T9s,98s,87s:0.5,76s:0.3,AQo:0.6,AJo:0.3,KQo:0.4' },
     },
     BTN: {
-      UTG: { three: 'QQ+,AKs,AKo,A5s:0.5', call: '66-JJ,ATs+,KQs,KJs,QJs,JTs,T9s,98s,87s:0.5,AQo:0.5' },
-      HJ: { three: 'QQ+,AKs,AKo,A5s-A4s,KQs:0.2', call: '55-JJ,ATs+,A9s:0.4,KJs+,QJs,JTs,T9s,98s,87s,76s,AQo,AJo:0.4,KQo:0.5' },
-      CO: { three: 'JJ+,AQs+,AKo,AQo:0.5,A5s-A3s,KQs:0.4', call: '44-TT,A9s+,KTs+,QTs+,J9s+,T9s,98s,87s,76s,65s,AJo,AQo:0.5,KQo,KJo:0.5' },
+      UTG: { three: 'QQ+,AKs,AKo,JJ:0.3,AQs:0.4,A5s:0.7,A4s:0.4,KQs:0.2', call: '44-JJ,AQs,AJs,ATs,A9s:0.3,KQs,KJs,KTs:0.6,QJs,QTs:0.6,JTs,J9s:0.4,T9s,98s,87s,76s:0.6,65s:0.4,AQo:0.7,AJo:0.3,KQo:0.4' },
+      HJ: { three: 'JJ+,TT:0.3,AQs+,AKo,AQo:0.3,A5s-A4s:0.8,A3s:0.3,KQs:0.4', call: '44-TT,AQs:0.3,AJs,ATs,A9s,A8s:0.4,KQs,KJs,KTs,K9s:0.3,QJs,QTs,JTs,J9s,T9s,T8s:0.4,98s,97s:0.3,87s,76s,65s,54s:0.4,AQo:0.7,AJo,ATo:0.4,KQo,KJo:0.5,QJo:0.2' },
+      CO: { three: 'TT+,AQs+,AJs:0.5,AKo,AQo:0.6,A9s:0.3,A8s:0.2,A5s-A2s:0.9,KQs:0.7,KJs:0.5,K9s:0.4,QJs:0.4,Q9s:0.2,JTs:0.3,J9s:0.2,T9s:0.4,98s:0.4,87s:0.4,76s:0.6,65s:0.5,54s:0.3', call: '22-99,AJs:0.5,ATs-A8s,A7s:0.6,KQs:0.3,KJs:0.5,KTs,K9s:0.6,K8s:0.4,QJs:0.6,QTs,Q9s:0.5,Q8s:0.3,JTs:0.7,J9s:0.8,J8s:0.5,T9s:0.6,T8s,T7s:0.4,98s:0.6,97s,96s:0.4,87s:0.6,86s,85s:0.3,76s:0.4,75s,64s:0.4,65s:0.5,54s:0.7,53s:0.4,43s:0.3,AQo:0.4,AJo,ATo,A9o:0.4,A8o:0.2,KQo,KJo,KTo,K9o:0.3,QJo,QTo:0.5,Q9o:0.3,JTo,J9o:0.3,T9o:0.3,98o:0.2' },
     },
     SB: {
-      UTG: { three: 'QQ+,AKs,AKo,A5s:0.5', call: '77-JJ,AQs,AJs,KQs,KJs:0.5,QJs:0.5,JTs:0.5,T9s:0.5,AQo:0.5' },
-      HJ: { three: 'QQ+,AKs,AKo,A5s-A4s,KQs:0.3', call: '77-JJ,ATs+,KQs,KJs,QJs,JTs,T9s:0.5,AQo,98s:0.3' },
-      CO: { three: 'JJ+,AQs+,AKo,AQo:0.4,A5s-A3s,KQs:0.4,76s:0.3', call: '66-TT,ATs-AJs,KQs,KJs,QJs,JTs,T9s,98s:0.5,AQo,AJo:0.4' },
-      BTN: { three: 'TT+,AJs+,AQo+,AJo:0.3,A5s-A2s,KQs,QJs:0.3,JTs:0.3,76s:0.5,65s:0.5', call: '55-99,ATs,A9s,KJs,KTs,QJs,QTs,JTs,T9s,98s,87s:0.5,AJo:0.7,KQo' },
+      UTG: { three: 'QQ+,AKs,AKo,JJ:0.3,AQs:0.4,A5s:0.7,A4s:0.5,KQs:0.3', call: '99-JJ,88-77:0.4,AQs:0.6,AJs,KQs:0.6,KJs:0.3,QJs:0.3,JTs:0.5,AQo:0.5' },
+      HJ: { three: 'JJ+,TT:0.3,AQs+,AKo,AQo:0.2,A5s-A3s:0.6,KQs:0.4', call: '77-TT,AJs,ATs,KQs:0.5,KJs:0.5,QJs,JTs,T9s:0.5,AQo:0.5' },
+      CO: { three: 'TT+,AQs+,AJs:0.4,AKo,AQo:0.5,A5s-A2s:0.7,KQs:0.5,KJs:0.2,76s:0.4,65s:0.3', call: '66-99,AJs:0.6,ATs-A9s:0.6,KQs:0.5,KJs,KTs:0.5,QJs,JTs,T9s,98s:0.5,AQo:0.5,AJo:0.3,KQo:0.4' },
+      BTN: { three: '99+,AJs+,ATs:0.5,A9s:0.5,AQo+,AJo:0.5,KQs,KQo:0.4,KJs:0.4,QJs:0.5,JTs:0.5,T9s:0.4,98s:0.3,87s:0.5,76s,65s,54s:0.5,A5s-A2s', call: '55-88,ATs:0.5,A9s:0.5,KJs:0.6,KTs,QJs:0.5,QTs:0.7,JTs:0.5,T9s:0.5,98s:0.5,AJo:0.5,ATo:0.5,KQo:0.6' },
     },
     BB: {
-      UTG: { three: 'QQ+,AKs,AKo,A5s:0.5,A4s:0.5,KQs:0.3', call: '22-JJ,A2s+,K7s+,Q8s+,J8s+,T7s+,97s+,86s+,75s+,65s,64s,54s,53s:0.5,ATo+,A9o:0.5,KJo+,KTo:0.5,QJo,QTo:0.4,JTo:0.4' },
-      HJ: { three: 'JJ+,AQs+,AKo,A5s-A4s:0.7,KQs:0.4', call: '22-TT,A2s+,K6s+,Q7s+,J7s+,T7s+,96s+,85s+,75s+,64s+,53s+,A8o+,A7o:0.5,KTo+,K9o:0.5,QTo+,JTo,T9o:0.5,98o:0.3' },
-      CO: { three: 'TT+,AQs+,AKo,AQo:0.5,A5s-A3s,KQs,76s:0.4', call: '22-99,A2s+,K4s+,Q6s+,J7s+,T6s+,95s+,85s+,74s+,64s+,53s+,43s,A5o+,A4o:0.5,K9o+,Q9o+,J9o+,T8o+,98o,87o:0.5' },
-      BTN: { three: '99+,AJs+,AQo+,AJo:0.4,KQs,A5s-A2s,K9s:0.5,QJs:0.4,76s,65s,54s:0.5', call: '22-88,A2s+,K2s+,Q2s+,J4s+,T5s+,95s+,84s+,74s+,63s+,53s+,43s,A2o+,K6o+,Q8o+,J8o+,T8o+,97o+,87o,76o:0.5,65o:0.3' },
-      SB: { three: '99+,AJs+,AQo+,AJo:0.4,A5s-A2s,KQs,K9s:0.5,QJs:0.4,76s:0.5', call: '22-88,A2s+,K2s+,Q2s+,J2s+,T4s+,94s+,84s+,73s+,63s+,52s+,42s+,32s,A2o+,K4o+,Q7o+,J7o+,T7o+,96o+,86o+,76o,65o:0.5' },
+      UTG: { three: 'QQ+,AKs,AKo,JJ:0.3,AQs:0.3,A5s:0.7,A4s:0.6,KQs:0.4', call: '22-JJ,A2s+,K7s+,Q8s+,J8s+,T7s+,97s+,86s+,75s+,65s,64s,54s,53s:0.5,ATo+,A9o:0.5,KJo+,KTo:0.5,QJo,QTo:0.4,JTo:0.4' },
+      HJ: { three: 'JJ+,TT:0.3,AQs+,AKo,AQo:0.3,A5s-A4s,A3s:0.4,KQs:0.5,KJs:0.2,76s:0.2', call: '22-TT,A2s+,K6s+,Q7s+,J7s+,T7s+,96s+,85s+,75s+,64s+,53s+,A8o+,A7o:0.5,KTo+,K9o:0.5,QTo+,JTo,T9o:0.5,98o:0.3' },
+      CO: { three: 'TT+,99:0.3,AQs+,AJs:0.5,AKo,AQo:0.6,A5s-A2s:0.8,KQs,KJs:0.3,QJs:0.2,K9s:0.3,76s:0.5,65s:0.4,54s:0.3', call: '22-99,A2s+,K4s+,Q6s+,J7s+,T6s+,95s+,85s+,74s+,64s+,53s+,43s,A5o+,A4o:0.5,K9o+,Q9o+,J9o+,T8o+,98o,87o:0.5' },
+      BTN: { three: '99+,88:0.4,AJs+,ATs:0.4,AQo+,AJo:0.6,KQs,KQo:0.3,A5s-A2s,K9s:0.5,K8s:0.3,QJs:0.5,JTs:0.4,98s:0.3,87s:0.5,76s,65s,54s:0.6', call: '22-88,A2s+,K2s+,Q2s+,J4s+,T5s+,95s+,84s+,74s+,63s+,53s+,43s,A2o+,K6o+,Q8o+,J8o+,T8o+,97o+,87o,76o:0.5,65o:0.3' },
+      SB: { three: '88+,ATs+,AQo+,AJo:0.6,KQs,KQo:0.4,KJs:0.5,KTs:0.4,A5s-A2s,K9s:0.6,QJs:0.5,JTs:0.5,T9s:0.4,98s:0.4,87s,76s,65s,54s:0.7', call: '22-77,A2s+,K2s+,Q2s+,J2s+,T4s+,94s+,84s+,73s+,63s+,52s+,42s+,32s,A2o+,K4o+,Q7o+,J7o+,T7o+,96o+,86o+,76o,65o:0.5' },
     },
   };
   /* Abriu e levou 3bet: [hero] = {four, call} (hero só entra com mãos do próprio RFI) */
@@ -50,7 +50,7 @@
     UTG: { four: 'AA,KK,AKs,AKo:0.5,A5s:0.4,A4s:0.4', call: '88-QQ,AQs,AJs:0.6,KQs:0.6,AKo:0.5,JTs:0.4' },
     HJ: { four: 'KK+,AKs,AKo:0.6,A5s:0.5,A4s:0.4', call: '77-QQ,AQs,AJs,ATs:0.5,KQs,KJs:0.5,QJs:0.4,JTs,T9s:0.4,AQo:0.5,AKo:0.4' },
     CO: { four: 'QQ+,AKs,AKo,A5s-A4s:0.5', call: '55-JJ,AQs,AJs,ATs,KQs,KJs,QJs,JTs,T9s,98s:0.5,AQo:0.6' },
-    BTN: { four: 'QQ+,AKs,AKo,A5s-A2s:0.6', call: '44-JJ,ATs+,A9s,KTs+,QTs+,J9s+,T9s,98s,87s,76s,65s:0.5,AQo,AJo:0.5,KQo:0.5' },
+    BTN: { four: 'QQ+,AKs,AKo,JJ:0.2,A5s-A2s:0.6,K9s:0.3', call: '33-JJ,ATs+,A9s-A7s,A6s-A2s:0.4,KTs+,K9s:0.5,QTs+,Q9s:0.4,J9s+,J8s:0.4,T9s,T8s:0.6,98s,97s:0.5,87s,76s,65s,54s:0.5,AQo,AJo,ATo:0.4,KQo,KJo:0.5,QJo:0.3' },
     SB: { four: 'QQ+,AKs,AKo,A5s-A3s:0.5', call: '22-JJ,A2s+,K9s+,Q9s+,J9s+,T9s,98s,87s,76s,65s,54s,AJo,AQo,KQo,KJo:0.5,QJo:0.3' },
   };
 
@@ -147,7 +147,7 @@
     return scenarioListAll().filter((s) => has(s.hero) && (s.type !== 'vsopen' || has(s.opener)) && (s.type !== 'vslimp' || has(LIMPER[s.hero])) && (s.type !== 'vs4bet' || has(VS_4BET[s.hero].ref)));
   }
   const scName = (s) => s.type === 'vslimp' ? `${s.hero} vs limp` : s.type === 'vs4bet' ? `${s.hero} deu 3-bet, levou 4-bet` : s.type === 'rfi' ? `${s.hero} · abrir (RFI)` : s.type === 'vsopen' ? `${s.hero} vs open ${s.opener}` : `${s.hero} abriu, levou 3-bet`;
-  const scDesc = (s) => s.type === 'vslimp' ? (s.hero === 'BB' ? 'O SB completou (limp) e você está no BB. Stacks 100bb. Dê check ou aumente (~4bb).' : `Um jogador deu limp (1bb) antes de você no ${s.hero}. Stacks 100bb. Isole (~4bb), complete (overlimp) ou desista.`) : s.type === 'vs4bet' ? `Você deu 3-bet no ${s.hero} e o vilão deu 4-bet (~22bb). Stacks 100bb.` : s.type === 'rfi' ? `Todos foldaram até você no ${s.hero}. Stack 100bb.` : s.type === 'vsopen' ? `${s.opener} abre 2.5bb. Você está no ${s.hero}. Stacks 100bb.` : `Você abriu no ${s.hero} (2.5bb) e o vilão deu 3-bet (~8bb). Stacks 100bb.`;
+  const scDesc = (s) => s.type === 'vslimp' ? (s.hero === 'BB' ? 'O SB completou (limp) e você está no BB. Stacks 100bb. Dê check ou aumente (~4bb).' : `Um jogador deu limp (1bb) antes de você no ${s.hero}. Stacks 100bb. Isole (~4bb), complete (overlimp) ou desista.`) : s.type === 'vs4bet' ? `Você deu 3-bet no ${s.hero} e o vilão deu 4-bet (~22bb). Stacks 100bb.` : s.type === 'rfi' ? `Todos foldaram até você no ${s.hero}. Stack 100bb.` : s.type === 'vsopen' ? `${s.opener} abre ${s.opener === 'SB' ? '3' : '2.5'}bb. Você está no ${s.hero}. Stacks 100bb.` : `Você abriu no ${s.hero} (2.5bb) e o vilão deu 3-bet (~8bb). Stacks 100bb.`;
   const scLabels = (s) => s.type === 'vslimp' ? ['Fold', s.hero === 'BB' ? 'Check' : 'Overlimp', 'Iso-raise'] : s.type === 'vs4bet' ? ['Fold', 'Call', '5-bet all-in'] : s.type === 'rfi' ? ['Fold', null, 'Raise'] : s.type === 'vsopen' ? ['Fold', 'Call', '3-bet'] : ['Fold', 'Call', '4-bet'];
 
   G.RG = { setSize, getSize, activeSeats, SEATS_BY, LIMPER, setMode, getMode, MODES, rankPct, HAND_ORDER, topPct, POS, RFI, VS_OPEN, VS_3BET, parsed, freqs, scenarioList, scName, scDesc, scLabels };
