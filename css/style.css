@@ -203,3 +203,5 @@ details.fl summary:hover{color:var(--text)}details.fl .fl-b{padding-top:12px}
 .rc.ok{background:linear-gradient(rgba(25,211,197,.07),transparent 70%),var(--s1)}
 .rc.mid{background:linear-gradient(rgba(240,180,41,.07),transparent 70%),var(--s1)}
 .rc.bad .rc-t b{color:#ff8aa6}.rc.ok .rc-t b{color:#6ff0e5}.rc.mid .rc-t b{color:#f7cf6b}
+
+.t tr.clk{cursor:pointer}.t tr.clk:hover,.t tr.clk:focus-visible{background:rgba(255,255,255,.05);outline:none}.t tr.clk.on{background:rgba(61,220,151,.09)}.t tr.clk:hover td:last-child{color:var(--text)}

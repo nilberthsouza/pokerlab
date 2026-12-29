@@ -166,6 +166,9 @@
     const stats = store.get('pre_stats', { t: 0, c: 0, streak: 0, best: 0, by: {} });
     const types = Object.assign({ rfi: true, vsopen: true, vs3bet: true, vslimp: true, vs4bet: true }, store.get('pre_types', {}));
     let focus = store.get('pre_focus', true), q = null, answered = false;
+    const MODE_SUF = { ' [paga demais]': 'station', ' [folda demais]': 'folder' };
+    let only = SCS.find((s) => sid(s) === store.get('pre_only', '')) || null;
+    const onlyEl = el('div');
     const statEl = el('div', { class: 'kpis sm' }), qEl = el('div'), resEl = el('div'), weakEl = el('div', { class: 'small mute' }), placeEl = el('div');
     const vw = viewer(), vwBox = el('div', { style: { display: 'none' } }, vw.el);
     const filt = el('div', { class: 'inl', style: { gap: 0 } }, [['rfi', 'Abrir'], ['vsopen', 'Open'], ['vslimp', 'Limp'], ['vs3bet', '3bet'], ['vs4bet', '4bet']].map(([k, t]) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', checked: types[k], onchange: (e) => { types[k] = e.target.checked; if (!Object.values(types).some(Boolean)) { types[k] = true; e.target.checked = true; } store.set('pre_types', types); next(); } }), t)),
@@ -178,15 +181,31 @@
         el('div', { class: 'kpi' }, el('b', {}, stats.best), el('span', {}, 'recorde')),
         el('button', { class: 'btn ghost sm', style: { alignSelf: 'center' }, onclick: () => { if (confirm('Zerar estatísticas?')) { Object.assign(stats, { t: 0, c: 0, streak: 0, best: 0, by: {} }); store.set('pre_stats', stats); showStats(); weak(); } } }, 'Zerar'));
     }
+    /* "Cenário [modo]" -> { sc, mode } */
+    function parseKey(k) {
+      let name = k, md = 'gto';
+      for (const suf in MODE_SUF) if (k.endsWith(suf)) { name = k.slice(0, -suf.length); md = MODE_SUF[suf]; }
+      return { sc: SCS.find((s) => sid(s) === name), mode: md };
+    }
+    function showOnly() {
+      onlyEl.replaceChildren(only ? el('div', { class: 'note', style: { display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between', margin: '0 0 10px' } },
+        el('span', {}, 'Treinando só: ', el('b', {}, sid(only))),
+        el('button', { class: 'btn sm', onclick: () => setOnly(null) }, 'Voltar a todos')) : '');
+    }
+    function setOnly(sc, md) {
+      only = sc; store.set('pre_only', sc ? sid(sc) : ''); showOnly();
+      if (sc && md && md !== RG.getMode()) { RG.setMode(md); store.set('pre_exmode', md); rr(); return; }
+      next(); if (sc) qEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
     function weak() {
-      const valid = new Set(RG.scenarioListAll().map((s) => RG.scName(s))), rows = Object.entries(stats.by).filter(([k, v]) => valid.has(k) && v[1] >= 3).map(([k, v]) => [k, v[0], v[1]]).sort((a, b) => a[1] / a[2] - b[1] / b[2]).slice(0, 5);
+      const rows = Object.entries(stats.by).map(([k, v]) => [k, v[0], v[1], parseKey(k)]).filter(([, , n, pk]) => pk.sc && n >= 3).sort((a, b) => a[1] / a[2] - b[1] / b[2]).slice(0, 5);
       const col = (p) => (p < 0.5 ? '#ff8aa6' : p < 0.75 ? '#f7cf6b' : '#6ff0e5');
       weakEl.replaceChildren(rows.length ? el('div', {},
         el('h2', {}, 'Pontos fracos'),
-        el('div', { class: 'dim small', style: { margin: '2px 0 8px', lineHeight: '1.45' } }, 'Os cenários em que você mais erra, do pior para o melhor. Só entram cenários com 3 ou mais respostas. Com poucas respostas a porcentagem oscila muito: um erro a mais muda bastante.'),
+        el('div', { class: 'dim small', style: { margin: '2px 0 8px', lineHeight: '1.45' } }, 'Os cenários em que você mais erra, do pior para o melhor. Só entram cenários com 3 ou mais respostas. Com poucas respostas a porcentagem oscila muito: um erro a mais muda bastante. ', el('b', {}, 'Clique em uma linha para treinar só aquele cenário.')),
         el('table', { class: 't' },
-          el('tr', { class: 'dim small' }, el('th', { style: { fontWeight: 500 } }, 'Cenário'), el('td', { class: 'n' }, 'Acertos'), el('td', { class: 'n' }, '%')),
-          rows.map(([k, h, n]) => el('tr', {}, el('th', {}, k), el('td', { class: 'n dim' }, h + ' de ' + n), el('td', { class: 'n', style: { color: col(h / n) } }, Math.round(h / n * 100) + '%')))))
+          el('tr', { class: 'dim small' }, el('th', { style: { fontWeight: 500 } }, 'Cenário'), el('td', { class: 'n' }, 'Acertos'), el('td', { class: 'n' }, '%'), el('td', {})),
+          rows.map(([k, h, n, pk]) => el('tr', { class: 'clk' + (only && pk.sc === only ? ' on' : ''), title: 'Treinar só este cenário', tabindex: 0, onclick: () => setOnly(pk.sc, pk.mode), onkeydown: (e) => { if (e.key === 'Enter') setOnly(pk.sc, pk.mode); } }, el('th', {}, k), el('td', { class: 'n dim' }, h + ' de ' + n), el('td', { class: 'n', style: { color: col(h / n) } }, Math.round(h / n * 100) + '%'), el('td', { class: 'n dim' }, '›')))))
         : el('div', { class: 'dim small' }, 'Responda algumas mãos para ver seus pontos fracos.'));
     }
     const prim = (sc, k) => { const f = RG.freqs(sc, k); const m = Math.max(f.raise, f.call, f.fold); if (m < 0.85) return 'mix'; return f.raise === m ? 'r' : f.call === m ? 'c' : 'f'; };
@@ -198,7 +217,7 @@
     }
     function next() {
       answered = false; resEl.replaceChildren(); vwBox.style.display = 'none'; placeEl.style.display = '';
-      const sc = pick(SCS.filter((s) => types[s.type]));
+      const sc = only || pick(SCS.filter((s) => types[s.type]));
       let keys = PK.ALL_KEYS.filter((k) => !COND(sc) || !RG.freqs(sc, k).na);
       if (focus && Math.random() < 0.65) { const bl = keys.filter((k) => borderline(sc, k)); if (bl.length) keys = bl; }
       const w = keys.map((k) => PK.comboCount(k)), tot = w.reduce((x, y) => x + y, 0); let x = Math.random() * tot, key = keys[0];
@@ -235,10 +254,10 @@
       vw.show(sc, key); vwBox.style.display = ''; placeEl.style.display = 'none';
     }
     body.append(el('div', { class: 'split t42' },
-      el('div', {}, el('details', { class: 'fl' }, el('summary', {}, 'Filtros e perfil da mesa'), el('div', { class: 'fl-b' }, modeSel(rr), filt, modeNote() ? el('div', { class: 'note' }, modeNote()) : null)), qEl, resEl),
+      el('div', {}, onlyEl, el('details', { class: 'fl' }, el('summary', {}, 'Filtros e perfil da mesa'), el('div', { class: 'fl-b' }, modeSel(rr), filt, modeNote() ? el('div', { class: 'note' }, modeNote()) : null)), qEl, resEl),
       el('div', {}, statEl, el('div', { style: { height: '18px' } }), vwBox, placeEl, el('div', { style: { height: '22px' } }), weakEl)));
     placeEl.append(el('div', { class: 'note' }, 'Depois de responder, aparecem aqui o seu range e o range do vilão, para você entender o porquê.'));
-    showStats(); weak(); next();
+    showStats(); weak(); showOnly(); next();
     const key = (e) => { if (!document.body.contains(body)) { removeEventListener('keydown', key); return; } if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'Enter' && answered) next(); else if (!answered && q) { const L = RG.scLabels(q.sc); if (e.key === 'f') ans('fold'); else if (e.key === 'c' && L[1]) ans('call'); else if (e.key === 'r') ans('raise'); } };
     addEventListener('keydown', key);
   }
