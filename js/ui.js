@@ -177,15 +177,15 @@
   }
   const ORDER = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
   function table(o) {
-    const W = 600, H = 420, cx = 300, cy = 200, rx = 240, ry = 140, hero = o.hero, seats = o.seats || {};
-    const circ = ORDER.filter((p) => !o.active || o.active.includes(p)), n = circ.length, pt = (pos, k) => { const i = (circ.indexOf(pos) - circ.indexOf(hero) + n) % n, a = (90 + i * (360 / n)) * Math.PI / 180; return [cx + (rx + 6) * k * Math.cos(a) * 1.0, cy + (ry + 40) * k * Math.sin(a)]; };
+    const W = 600, H = 440, cx = 300, cy = 200, rx = 240, ry = 140, hero = o.hero, seats = o.seats || {};
+    const circ = ORDER.filter((p) => !o.active || o.active.includes(p)), n = circ.length, pt = (pos, k) => { const i = (circ.indexOf(pos) - circ.indexOf(hero) + n) % n, a = (90 + i * (360 / n)) * Math.PI / 180; return [cx + (rx + 6) * k * Math.cos(a) * 1.0, cy + (ry + 40) * k * Math.sin(a) + (i === 0 ? 32 * k : 0)]; };
     let g = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#0a1310" stroke="#1c2b24" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 14}" ry="${ry - 12}" fill="none" stroke="#12201a" stroke-width="1"/>`;
     const seatR = {}; circ.forEach((p) => { const [sx, sy] = pt(p, 1); seatR[p] = [sx - 40, sy - 17, sx + 40, sy + 17]; });
     const wide = Array.isArray(o.mid) && o.mid.length > 1;
     const bn = wide && o.mid[0] && o.mid[0].childElementCount ? o.mid[0].childElementCount : 3, bw = Math.max(bn * 49, 130) / 2 + 12;
     const potTxt = (Array.isArray(o.mid) ? o.mid[o.mid.length - 1] : o.mid), potLen = potTxt && potTxt.textContent ? potTxt.textContent.length : 8, potHalf = (48 + potLen * 17) / 2 + 8;
     const fixed = [wide ? [cx - bw, 112, cx + bw, 232] : [cx - potHalf, 122, cx + potHalf, 178]];
-    if (o.cards) fixed.push([255, 281, 345, 368]);
+    if (o.cards) fixed.push([255, 310, 345, 399]);
     if (circ.includes('BTN')) { const [bx0, by0] = pt('BTN', 1); fixed.push([bx0 - 62, by0 - 11, bx0 - 38, by0 + 11]); }
     const placed = [], hit = (a, b) => !(a[2] + 4 <= b[0] || a[0] - 4 >= b[2] || a[3] + 4 <= b[1] || a[1] - 4 >= b[3]);
     const onFelt = (bx, by) => ((bx - cx) / (rx - 14)) ** 2 + ((by - 6 - cy) / (ry - 8)) ** 2 <= 1;
@@ -193,7 +193,7 @@
     function placeChip(pos, val) {
       const d = chipDims(val), [x, y] = pt(pos, 1), hero0 = pos === hero, out = x > cx, cands = [];
       const dirs = Math.abs(x - cx) > 100 ? (out ? [false, true] : [true, false]) : [false, true];
-      const [ax, ay] = hero0 ? (o.cards ? [x + 72, y - 26] : [x + 6, y - 52]) : pt(pos, 0.72);
+      const [ax, ay] = hero0 ? (o.cards ? [x + 80, y - 88] : [x + 6, y - 96]) : pt(pos, 0.72);
       for (let gx = 70; gx <= 530; gx += 10) for (let gy = 40; gy <= 380; gy += 8) for (const l of dirs) cands.push([gx, gy, l, Math.hypot(gx - ax, gy - ay)]);
       cands.sort((p, q) => p[3] - q[3]);
       let best = null, bs = 1e9;

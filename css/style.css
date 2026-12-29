@@ -91,10 +91,10 @@ label{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase
 .table .pc.s{width:7.4cqw;height:10.2cqw;font-size:3.5cqw;margin:0 .4cqw;border-radius:1cqw}.table .pc.s small{font-size:3.1cqw}
 .table .hc .pc{margin:0 -.8cqw}
 .table svg{display:block;width:100%;height:auto}
-.table .hc{position:absolute;left:50%;bottom:12.5%;transform:translateX(-50%);display:flex}
+.table .hc{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);display:flex}
 .table .hc .pc{transform:rotate(-4deg)}.table .hc .pc+.pc{transform:rotate(4deg) translateY(2px)}
-.table .mid{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
-.table .mid.w{top:41%}
+.table .mid{position:absolute;left:50%;top:34.3%;transform:translate(-50%,-50%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.table .mid.w{top:39.1%}
 .potl{font:700 4.2cqw var(--mono);color:var(--text);background:rgba(0,0,0,.45);border:1px solid #2a3a32;border-radius:999px;padding:.6cqw 2.6cqw;letter-spacing:-.01em;white-space:nowrap}
 /* ---------- métricas ---------- */
 .kpis{display:flex;gap:30px;flex-wrap:wrap}
