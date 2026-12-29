@@ -185,7 +185,7 @@
     const bn = wide && o.mid[0] && o.mid[0].childElementCount ? o.mid[0].childElementCount : 3, bw = Math.max(bn * 49, 130) / 2 + 12;
     const potTxt = (Array.isArray(o.mid) ? o.mid[o.mid.length - 1] : o.mid), potLen = potTxt && potTxt.textContent ? potTxt.textContent.length : 8, potHalf = (48 + potLen * 17) / 2 + 8;
     const fixed = [wide ? [cx - bw, 112, cx + bw, 232] : [cx - potHalf, 122, cx + potHalf, 178]];
-    if (o.cards) fixed.push([255, 268, 345, 358]);
+    if (o.cards) fixed.push([255, 281, 345, 368]);
     if (circ.includes('BTN')) { const [bx0, by0] = pt('BTN', 1); fixed.push([bx0 - 62, by0 - 11, bx0 - 38, by0 + 11]); }
     const placed = [], hit = (a, b) => !(a[2] + 4 <= b[0] || a[0] - 4 >= b[2] || a[3] + 4 <= b[1] || a[1] - 4 >= b[3]);
     const onFelt = (bx, by) => ((bx - cx) / (rx - 14)) ** 2 + ((by - 6 - cy) / (ry - 8)) ** 2 <= 1;
@@ -193,7 +193,7 @@
     function placeChip(pos, val) {
       const d = chipDims(val), [x, y] = pt(pos, 1), hero0 = pos === hero, out = x > cx, cands = [];
       const dirs = Math.abs(x - cx) > 100 ? (out ? [false, true] : [true, false]) : [false, true];
-      const [ax, ay] = hero0 ? (o.cards ? [x + 78, y - 40] : [x + 6, y - 52]) : pt(pos, 0.72);
+      const [ax, ay] = hero0 ? (o.cards ? [x + 72, y - 26] : [x + 6, y - 52]) : pt(pos, 0.72);
       for (let gx = 70; gx <= 530; gx += 10) for (let gy = 40; gy <= 380; gy += 8) for (const l of dirs) cands.push([gx, gy, l, Math.hypot(gx - ax, gy - ay)]);
       cands.sort((p, q) => p[3] - q[3]);
       let best = null, bs = 1e9;
