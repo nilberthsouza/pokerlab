@@ -47,11 +47,25 @@
   };
   /* Abriu e levou 3bet: [hero] = {four, call} (hero só entra com mãos do próprio RFI) */
   const VS_3BET = {
-    UTG: { four: 'AA,KK,AKs,AKo:0.5,A5s:0.4,A4s:0.4', call: '88-QQ,AQs,AJs:0.6,KQs:0.6,AKo:0.5,JTs:0.4' },
-    HJ: { four: 'KK+,AKs,AKo:0.6,A5s:0.5,A4s:0.4', call: '77-QQ,AQs,AJs,ATs:0.5,KQs,KJs:0.5,QJs:0.4,JTs,T9s:0.4,AQo:0.5,AKo:0.4' },
-    CO: { four: 'QQ+,AKs,AKo,A5s-A4s:0.5', call: '55-JJ,AQs,AJs,ATs,KQs,KJs,QJs,JTs,T9s,98s:0.5,AQo:0.6' },
-    BTN: { four: 'QQ+,AKs,AKo,JJ:0.2,A5s-A2s:0.6,K9s:0.3', call: '33-JJ,ATs+,A9s-A7s,A6s-A2s:0.4,KTs+,K9s:0.5,QTs+,Q9s:0.4,J9s+,J8s:0.4,T9s,T8s:0.6,98s,97s:0.5,87s,76s,65s,54s:0.5,AQo,AJo,ATo:0.4,KQo,KJo:0.5,QJo:0.3' },
-    SB: { four: 'QQ+,AKs,AKo,A5s-A3s:0.5', call: '22-JJ,A2s+,K9s+,Q9s+,J9s+,T9s,98s,87s,76s,65s,54s,AJo,AQo,KQo,KJo:0.5,QJo:0.3' },
+    UTG: {
+      BB: { four: 'AA,KK,AKs,AKo:0.5,A5s:0.4,A4s:0.4', call: '88-QQ,AQs,AJs:0.6,KQs:0.6,AKo:0.5,JTs:0.4' },
+      SB: { four: 'AA,KK,AKs,AKo:0.5,A5s:0.5,A4s:0.4', call: '99-QQ,AQs,AJs:0.5,KQs:0.5,AKo:0.5,JTs:0.2' },
+    },
+    HJ: {
+      BB: { four: 'KK+,AKs,AKo:0.6,A5s:0.5,A4s:0.4', call: '77-QQ,AQs,AJs,ATs:0.5,KQs,KJs:0.5,QJs:0.4,JTs,T9s:0.4,AQo:0.5,AKo:0.4' },
+      SB: { four: 'KK+,AKs,AKo:0.6,A5s:0.5,A4s:0.4', call: '88-QQ,AQs,AJs,ATs:0.4,KQs,KJs:0.3,QJs:0.2,JTs:0.7,T9s:0.2,AQo:0.4,AKo:0.4' },
+    },
+    CO: {
+      BB: { four: 'QQ+,AKs,AKo,A5s-A4s:0.5', call: '55-JJ,AQs,AJs,ATs,KQs,KJs,QJs,JTs,T9s,98s:0.5,AQo:0.6' },
+      SB: { four: 'QQ+,AKs,AKo,A5s-A4s:0.5', call: '66-JJ,AQs,AJs,ATs:0.7,KQs,KJs:0.8,QJs:0.7,JTs:0.8,T9s:0.6,98s:0.2,AQo:0.5' },
+    },
+    BTN: {
+      BB: { four: 'QQ+,AKs,AKo,JJ:0.2,A5s-A2s:0.6,K9s:0.3', call: '33-JJ,ATs+,A9s-A7s,A6s-A2s:0.4,KTs+,K9s:0.5,QTs+,Q9s:0.4,J9s+,J8s:0.4,T9s,T8s:0.6,98s,97s:0.5,87s,76s,65s,54s:0.5,AQo,AJo,ATo:0.4,KQo,KJo:0.5,QJo:0.3' },
+      SB: { four: 'QQ+,AKs,AKo,JJ:0.2,A5s-A2s:0.5,K9s:0.2', call: '44-JJ,ATs+,A9s:0.7,A8s:0.3,A6s-A2s:0.3,KTs+,K9s:0.3,QTs+,Q9s:0.2,J9s+,T9s,T8s:0.4,98s,97s:0.3,87s,76s,65s,54s:0.3,AQo,AJo:0.8,ATo:0.1,KQo,KJo:0.3,QJo:0.2' },
+    },
+    SB: {
+      BB: { four: 'QQ+,AKs,AKo,A5s-A3s:0.5', call: '22-JJ,A2s+,K9s+,Q9s+,J9s+,T9s,98s,87s,76s,65s,54s,AJo,AQo,KQo,KJo:0.5,QJo:0.3' },
+    },
   };
 
 
@@ -73,7 +87,7 @@
   };
   for (const p in RFI) parsed.RFI[p] = PK.parseRange(RFI[p]);
   for (const h in VS_OPEN) { parsed.VS_OPEN[h] = {}; for (const o in VS_OPEN[h]) parsed.VS_OPEN[h][o] = { three: PK.parseRange(VS_OPEN[h][o].three), call: PK.parseRange(VS_OPEN[h][o].call) }; }
-  for (const h in VS_3BET) parsed.VS_3BET[h] = { four: PK.parseRange(VS_3BET[h].four), call: PK.parseRange(VS_3BET[h].call) };
+  for (const h in VS_3BET) { parsed.VS_3BET[h] = {}; for (const v in VS_3BET[h]) parsed.VS_3BET[h][v] = { four: PK.parseRange(VS_3BET[h][v].four), call: PK.parseRange(VS_3BET[h][v].call) }; }
 
   for (const h in VS_LIMP) parsed.VS_LIMP[h] = { raise: PK.parseRange(VS_LIMP[h].raise), call: PK.parseRange(VS_LIMP[h].call) };
   for (const h in VS_4BET) parsed.VS_4BET[h] = { five: PK.parseRange(VS_4BET[h].five), call: PK.parseRange(VS_4BET[h].call) };
@@ -120,7 +134,7 @@
       const r = d.five[key] || 0, c = Math.min(d.call[key] || 0, 1 - r);
       return { raise: r, call: c, fold: 1 - r - c };
     }
-    const d = parsed.VS_3BET[sc.hero];
+    const d = parsed.VS_3BET[sc.hero][sc.villain];
     const inOpen = parsed.RFI[sc.hero][key] || 0;
     if (!inOpen) return { raise: 0, call: 0, fold: 1, na: true };
     const r = d.four[key] || 0, c = Math.min(d.call[key] || 0, 1 - r);
@@ -138,7 +152,7 @@
     for (const p of ['UTG', 'HJ', 'CO', 'BTN', 'SB']) l.push({ type: 'rfi', hero: p });
     for (const h in VS_OPEN) for (const o in VS_OPEN[h]) l.push({ type: 'vsopen', hero: h, opener: o });
     for (const h in VS_LIMP) l.push({ type: 'vslimp', hero: h });
-    for (const h in VS_3BET) l.push({ type: 'vs3bet', hero: h });
+    for (const h in VS_3BET) for (const v in VS_3BET[h]) l.push({ type: 'vs3bet', hero: h, villain: v });
     for (const h in VS_4BET) l.push({ type: 'vs4bet', hero: h });
     return l;
   }
@@ -146,9 +160,9 @@
     const a = activeSeats(), has = (p) => a.includes(p);
     return scenarioListAll().filter((s) => has(s.hero) && (s.type !== 'vsopen' || has(s.opener)) && (s.type !== 'vslimp' || has(LIMPER[s.hero])) && (s.type !== 'vs4bet' || has(VS_4BET[s.hero].ref)));
   }
-  const scName = (s) => s.type === 'vslimp' ? `${s.hero} vs limp` : s.type === 'vs4bet' ? `${s.hero} deu 3-bet, levou 4-bet` : s.type === 'rfi' ? `${s.hero} · abrir (RFI)` : s.type === 'vsopen' ? `${s.hero} vs open ${s.opener}` : `${s.hero} abriu, levou 3-bet`;
-  const scDesc = (s) => s.type === 'vslimp' ? (s.hero === 'BB' ? 'O SB completou (limp) e você está no BB. Stacks 100bb. Dê check ou aumente (~4bb).' : `Um jogador deu limp (1bb) antes de você no ${s.hero}. Stacks 100bb. Isole (~4bb), complete (overlimp) ou desista.`) : s.type === 'vs4bet' ? `Você deu 3-bet no ${s.hero} e o vilão deu 4-bet (~22bb). Stacks 100bb.` : s.type === 'rfi' ? `Todos foldaram até você no ${s.hero}. Stack 100bb.` : s.type === 'vsopen' ? `${s.opener} abre ${s.opener === 'SB' ? '3' : '2.5'}bb. Você está no ${s.hero}. Stacks 100bb.` : `Você abriu no ${s.hero} (2.5bb) e o vilão deu 3-bet (~8bb). Stacks 100bb.`;
+  const scName = (s) => s.type === 'vslimp' ? `${s.hero} vs limp` : s.type === 'vs4bet' ? `${s.hero} deu 3-bet, levou 4-bet` : s.type === 'rfi' ? `${s.hero} · abrir (RFI)` : s.type === 'vsopen' ? `${s.hero} vs open ${s.opener}` : `${s.hero} abriu, levou 3-bet do ${s.villain}`;
+  const scDesc = (s) => s.type === 'vslimp' ? (s.hero === 'BB' ? 'O SB completou (limp) e você está no BB. Stacks 100bb. Dê check ou aumente (~4bb).' : `Um jogador deu limp (1bb) antes de você no ${s.hero}. Stacks 100bb. Isole (~4bb), complete (overlimp) ou desista.`) : s.type === 'vs4bet' ? `Você deu 3-bet no ${s.hero} e o vilão deu 4-bet (~22bb). Stacks 100bb.` : s.type === 'rfi' ? `Todos foldaram até você no ${s.hero}. Stack 100bb.` : s.type === 'vsopen' ? `${s.opener} abre ${s.opener === 'SB' ? '3' : '2.5'}bb. Você está no ${s.hero}. Stacks 100bb.` : `Você abriu no ${s.hero} (${s.hero === 'SB' ? '3' : '2.5'}bb) e o ${s.villain} deu 3-bet (~8bb). Stacks 100bb.`;
   const scLabels = (s) => s.type === 'vslimp' ? ['Fold', s.hero === 'BB' ? 'Check' : 'Overlimp', 'Iso-raise'] : s.type === 'vs4bet' ? ['Fold', 'Call', '5-bet all-in'] : s.type === 'rfi' ? ['Fold', null, 'Raise'] : s.type === 'vsopen' ? ['Fold', 'Call', '3-bet'] : ['Fold', 'Call', '4-bet'];
 
-  G.RG = { setSize, getSize, activeSeats, SEATS_BY, LIMPER, setMode, getMode, MODES, rankPct, HAND_ORDER, topPct, POS, RFI, VS_OPEN, VS_3BET, parsed, freqs, scenarioList, scName, scDesc, scLabels };
+  G.RG = { setSize, getSize, activeSeats, SEATS_BY, LIMPER, setMode, getMode, MODES, rankPct, HAND_ORDER, topPct, POS, RFI, VS_OPEN, VS_3BET, parsed, freqs, scenarioList, scenarioListAll, scName, scDesc, scLabels };
 })(typeof window !== 'undefined' ? window : globalThis);

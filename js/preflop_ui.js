@@ -8,6 +8,9 @@
   const leg = (sc) => { const L = RG.scLabels(sc); return legend([[C.raise, L[2]], ...(L[1] ? [[C.call, L[1]]] : []), [C.fold, 'Fold']]); };
   const ORD = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
 
+  /* pote quando o vilão (SB ou BB) deu 3-bet de 8bb sobre o seu open */
+  const vs3Pot = (sc) => (sc.hero === 'SB' ? 3 : 2.5) + 8 + (sc.villain === 'SB' ? 1 : sc.hero === 'SB' ? 0 : 0.5);
+
   /* mesa do cenário */
   function scTable(sc, cards) {
     const seats = {}, hero = sc.hero, hi = ORD.indexOf(hero);
@@ -18,7 +21,7 @@
     if (sc.type === 'rfi') { ORD.forEach((p, i) => { if (i < hi) fold(p); }); mid = '1.5bb'; }
     if (sc.type === 'vsopen') { const oi = ORD.indexOf(sc.opener); ORD.forEach((p, i) => { if (i < hi && i !== oi) fold(p); }); set(sc.opener, { st: 'villain', chip: '2.5' }); mid = sc.hero === 'BB' || sc.hero === 'SB' ? '4bb' : '4bb'; if (sc.opener === 'SB') set('SB', { chip: '3' }); }
     if (sc.type === 'vslimp') { const lim = RG.LIMPER[sc.hero], li = ORD.indexOf(lim); ORD.forEach((p, i) => { if (i < hi && i !== li) fold(p); }); set(lim, { st: 'villain', chip: '1' }); mid = '2.5bb'; }
-    if (sc.type === 'vs3bet') { const v = sc.hero === 'BB' ? 'SB' : 'BB'; ORD.forEach((p) => { if (p !== hero && p !== v) fold(p); }); seats.SB = v === 'SB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; seats.BB = v === 'BB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; if (hero === 'SB') seats.SB = {}; set(hero, { chip: hero === 'SB' ? '3' : '2.5' }); mid = '11bb'; }
+    if (sc.type === 'vs3bet') { const v = sc.villain; ORD.forEach((p) => { if (p !== hero && p !== v) fold(p); }); seats.SB = v === 'SB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; seats.BB = v === 'BB' ? { st: 'villain', chip: '8' } : { st: 'fold' }; if (hero === 'SB') seats.SB = {}; set(hero, { chip: hero === 'SB' ? '3' : '2.5' }); mid = vs3Pot(sc) + 'bb'; }
     if (sc.type === 'vs4bet') { const v = { BTN: 'CO', SB: 'BTN', BB: 'BTN' }[hero]; ORD.forEach((p) => { if (p !== hero && p !== v) { fold(p); if (seats[p]) delete seats[p].chip; } }); set(v, { st: 'villain', chip: '22' }); set(hero, { chip: '8' }); mid = (30 + ({ BTN: 1.5, SB: 1, BB: 0.5 }[hero] || 0)) + 'bb'; }
     if (hero !== 'SB' && hero !== 'BB' && !seats[hero]) seats[hero] = {};
     if (hero === 'SB' || hero === 'BB') { /* mantém blinds */ }
@@ -53,8 +56,8 @@
       const r = {}; for (const k of PK.ALL_KEYS) r[k] = RG.rankPct[k] > 0.06 && RG.rankPct[k] <= 0.6 ? 1 : 0;
       return one(r, 'limper', 'Estimativa do limp de amigo: mãos medianas e fracas, quase nunca as melhores. Não vem de solver.');
     }
-    if (sc.type === 'vs3bet') { const v = sc.hero === 'BB' ? 'SB' : 'BB'; return one(P.VS_OPEN[v][sc.hero].three, v, `Range de 3-bet do ${v} contra seu open (valor e alguns blefes).`); }
-    if (sc.type === 'vs4bet') { const v = VSIDE[sc.hero]; return one(P.VS_3BET[v].four, v, `Range de 4-bet do ${v} (valor e alguns blefes).`); }
+    if (sc.type === 'vs3bet') { const v = sc.villain; return one(P.VS_OPEN[v][sc.hero].three, v, `Range de 3-bet do ${v} contra seu open (valor e alguns blefes).` + (v === 'SB' ? ' O SB tende a 3-betar ou foldar, com range mais polarizado.' : ' O BB 3-beta mais largo, com blefes mais baratos pelo desconto do blind.')); }
+    if (sc.type === 'vs4bet') { const v = VSIDE[sc.hero]; return one(P.VS_3BET[v][sc.hero === 'BTN' ? 'BB' : sc.hero].four, v, `Range de 4-bet do ${v} (valor e alguns blefes).`); }
     return null;
   }
   const toRange = (w) => { const o = {}; for (const k of PK.ALL_KEYS) { const x = w(k); if (x > 0) o[k] = x; } return o; };
@@ -72,7 +75,7 @@
     const h = sc.hero, posted = { BB: 1, SB: 0.5 }[h] || 0; let cost, pot;
     if (sc.type === 'vsopen') { const open = sc.opener === 'SB' ? 3 : 2.5; cost = open - posted; pot = 1.5 + (sc.opener === 'SB' ? open - 0.5 : open); }
     else if (sc.type === 'vslimp') { if (h === 'BB') return null; cost = 1 - posted; pot = 2.5; }
-    else if (sc.type === 'vs3bet') { const ho = h === 'SB' ? 3 : 2.5, v = h === 'SB' ? 'BB' : 'BB', dead = h === 'SB' ? 0 : 0.5; cost = 8 - ho; pot = ho + 8 + dead; }
+    else if (sc.type === 'vs3bet') { const ho = h === 'SB' ? 3 : 2.5; cost = 8 - ho; pot = vs3Pot(sc); }
     else if (sc.type === 'vs4bet') { cost = 14; pot = 30 + ({ BTN: 1.5, SB: 1, BB: 0.5 }[h] || 0); }
     else return null;
     const total = pot + cost;
@@ -176,7 +179,7 @@
         el('button', { class: 'btn ghost sm', style: { alignSelf: 'center' }, onclick: () => { if (confirm('Zerar estatísticas?')) { Object.assign(stats, { t: 0, c: 0, streak: 0, best: 0, by: {} }); store.set('pre_stats', stats); showStats(); weak(); } } }, 'Zerar'));
     }
     function weak() {
-      const rows = Object.entries(stats.by).filter(([, v]) => v[1] >= 3).map(([k, v]) => [k, v[0], v[1]]).sort((a, b) => a[1] / a[2] - b[1] / b[2]).slice(0, 5);
+      const valid = new Set(RG.scenarioListAll().map((s) => RG.scName(s))), rows = Object.entries(stats.by).filter(([k, v]) => valid.has(k) && v[1] >= 3).map(([k, v]) => [k, v[0], v[1]]).sort((a, b) => a[1] / a[2] - b[1] / b[2]).slice(0, 5);
       const col = (p) => (p < 0.5 ? '#ff8aa6' : p < 0.75 ? '#f7cf6b' : '#6ff0e5');
       weakEl.replaceChildren(rows.length ? el('div', {},
         el('h2', {}, 'Pontos fracos'),
